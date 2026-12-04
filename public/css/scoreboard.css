@@ -106,36 +106,16 @@
 .sb-matchup { display: grid; gap: 12px; }
 .sb-matchup-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 10px; font-weight: 700; font-size: 1.05rem; text-align: center; }
 .sb-vs-word { color: var(--text-secondary, #a0aec0); font-weight: 400; font-size: 0.85rem; }
-.sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .sb-btn {
     min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer;
     background: rgba(255, 255, 255, 0.08); color: var(--text-primary, #fff); border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
     transition: transform 0.15s, background 0.2s;
 }
 .sb-btn:active { transform: scale(0.97); }
-.sb-btn:focus-visible, .sb-field input:focus-visible, .sb-result:focus-visible { outline: 2px solid var(--sb-a); outline-offset: 2px; }
+.sb-btn:focus-visible { outline: 2px solid var(--sb-a); outline-offset: 2px; }
 .sb-btn-primary { background: linear-gradient(135deg, var(--sb-a), var(--accent-purple, #7c3aed)); border-color: transparent; color: #fff; }
 .sb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-/* City picker */
-.sb-editor { display: grid; gap: 14px; }
-.sb-editor h3 { margin: 0; }
-.sb-field { display: grid; gap: 6px; position: relative; }
-.sb-field label { font-size: 0.85rem; color: var(--text-secondary, #a0aec0); }
-.sb-field input {
-    min-height: 48px; padding: 0 14px; border-radius: 12px; font: inherit; font-size: 16px; /* 16px stops iOS zoom */
-    background: rgba(0, 0, 0, 0.3); color: var(--text-primary, #fff); border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
-    color-scheme: dark;
-}
-.sb-results { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
-.sb-results:empty { display: none; }
-.sb-result {
-    width: 100%; min-height: 48px; display: grid; text-align: left; padding: 8px 12px; border-radius: 10px; cursor: pointer;
-    background: rgba(255, 255, 255, 0.05); border: 0; color: var(--text-primary, #fff); font: inherit;
-}
-.sb-result span { font-size: 0.8rem; color: var(--text-secondary, #a0aec0); }
-.sb-result:hover { background: rgba(255, 255, 255, 0.1); }
-.sb-result-empty { font-size: 0.85rem; color: var(--text-secondary, #a0aec0); padding: 8px 4px; }
 
 /* Loading skeleton */
 .sb-loading { display: grid; gap: 12px; }

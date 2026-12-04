@@ -8,8 +8,9 @@
  * the share link. Anyone who opens the same link sees the same score on any
  * device.
  *
- * localStorage only remembers the last matchup you viewed on this device, as
- * a convenience. The link is the source of truth.
+ * app.js owns which matchup is active (window.TwoSkies.getMatchup/setMatchup
+ * and the 'twoskies:matchup' event); this module scores it, renders it, and
+ * builds the share link.
  */
 (function () {
     'use strict';
@@ -18,14 +19,9 @@
     // Config
     // ------------------------------------------------------------------
 
-    const DEFAULT_MATCHUP = {
-        a: { name: 'Oneonta, NY', lat: 42.4534, lon: -75.0510 },
-        b: { name: 'Greenville, SC', lat: 34.8526, lon: -82.3940 },
-        since: '2025-12-01',
-    };
     const IDEAL_FEELS_LIKE_F = 70;
     const PROVISIONAL_DAYS = 7;          // recent days can still be revised by the data provider
-    const MAX_HISTORY_DAYS = 2 * 366;    // keep requests light
+    const DEFAULT_HISTORY_DAYS = 365;    // a new matchup starts with a year of results
     const CATEGORIES = {
         sun:     { label: 'Sunshine',   icon: '☀️', better: 'higher', tieWithin: 0.5 },
         comfort: { label: 'Comfort',    icon: '🌡️', better: 'lower',  tieWithin: 2 },
@@ -40,7 +36,7 @@
     ];
     const DAILY_VARS = 'sunshine_duration,precipitation_sum,wind_speed_10m_max,apparent_temperature_max,temperature_2m_max,temperature_2m_min';
     const UNITS = 'temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=auto';
-    const STORE = { matchup: 'scoreboard.matchup', period: 'scoreboard.period' };
+    const STORE = { period: 'scoreboard.period' };
 
     // ------------------------------------------------------------------
     // Small helpers
@@ -109,19 +105,12 @@
         return url.toString();
     }
 
-    function initialMatchup() {
-        const fromUrl = matchupFromParams(new URLSearchParams(window.location.search));
-        if (fromUrl) return { matchup: fromUrl, fromLink: true };
-        try {
-            const saved = matchupFromParams(new URLSearchParams(store.get(STORE.matchup) || ''));
-            if (saved) return { matchup: saved, fromLink: false };
-        } catch (e) { /* ignore */ }
-        return { matchup: DEFAULT_MATCHUP, fromLink: false };
-    }
-
-    function remember(m) {
-        const p = new URLSearchParams({ a: encodeCity(m.a), b: encodeCity(m.b), since: m.since });
-        store.set(STORE.matchup, p.toString());
+    // app.js owns the matchup (URL, then saved, then none) and exposes it on
+    // window.TwoSkies. Fall back to reading the link directly if it doesn't.
+    function currentMatchup() {
+        const T = window.TwoSkies;
+        if (T && typeof T.getMatchup === 'function') return T.getMatchup();
+        return matchupFromParams(new URLSearchParams(window.location.search));
     }
 
     function sameMatchup(x, y) {
@@ -285,7 +274,7 @@
     // Rendering
     // ------------------------------------------------------------------
 
-    const state = { matchup: null, result: null, period: store.get(STORE.period) || 'season', editing: false, loading: false, error: null };
+    const state = { matchup: null, result: null, period: store.get(STORE.period) || 'season', loading: false, error: null };
     // Mount point: #scoreboard-root (classic layout) or the redesign's reserved
     // <section id="scoreboard" hidden> slot.
     const root = () => document.getElementById('scoreboard-root') ||
@@ -308,8 +297,9 @@
                 el('span', { class: 'sb-b-text', text: m.b.name }),
             ]),
             el('div', { class: 'sb-actions' }, [
-                el('button', { type: 'button', class: 'sb-btn', 'aria-expanded': String(state.editing),
-                    onclick: () => { state.editing = !state.editing; state.draft = null; render(); }, text: state.editing ? 'Cancel' : 'Change cities' }),
+                typeof (window.TwoSkies || {}).changeCities === 'function'
+                    ? el('button', { type: 'button', class: 'sb-btn', text: 'Change cities', onclick: () => window.TwoSkies.changeCities() })
+                    : null,
                 el('button', { type: 'button', class: 'sb-btn sb-btn-primary', onclick: share, text: 'Share' }),
             ]),
         ]);
@@ -457,84 +447,6 @@
         ]);
     }
 
-    // ---- City picker ----
-
-    function cityLabel(r) {
-        const region = r.country_code === 'US' ? (US_STATES[r.admin1] || r.admin1) : (r.admin1 || r.country);
-        return region ? `${r.name}, ${region}` : r.name;
-    }
-
-    function cityField(key, labelText) {
-        const current = state.draft[key];
-        const id = `sb-city-${key}`;
-        const list = el('ul', { class: 'sb-results', role: 'listbox', id: `${id}-list` });
-        let timer = null, seq = 0;
-        const input = el('input', {
-            id, type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: 'Search a city or town',
-            value: current ? current.name : '', 'aria-controls': `${id}-list`,
-            oninput: e => {
-                clearTimeout(timer);
-                const q = e.target.value.trim();
-                state.draft[key] = null;
-                if (q.length < 2) { list.replaceChildren(); return; }
-                timer = setTimeout(async () => {
-                    const mine = ++seq;
-                    try {
-                        const data = await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`);
-                        if (mine !== seq) return;
-                        const results = data.results || [];
-                        list.replaceChildren(...(results.length ? results.map(r => el('li', {}, el('button', {
-                            type: 'button', role: 'option', class: 'sb-result',
-                            onclick: () => {
-                                state.draft[key] = { name: cityLabel(r), lat: round(r.latitude, 4), lon: round(r.longitude, 4) };
-                                input.value = state.draft[key].name;
-                                list.replaceChildren();
-                                updateSave();
-                            },
-                        }, [el('strong', { text: r.name }), el('span', { text: [r.admin1, r.country].filter(Boolean).join(', ') })])))
-                            : [el('li', { class: 'sb-result-empty', text: 'No matches' })]));
-                    } catch (err) {
-                        list.replaceChildren(el('li', { class: 'sb-result-empty', text: 'Search is unavailable right now' }));
-                    }
-                }, 250);
-                updateSave();
-            },
-        });
-        return el('div', { class: 'sb-field' }, [el('label', { for: id, text: labelText }), input, list]);
-    }
-
-    let updateSave = () => {};
-
-    function renderEditor() {
-        const today = isoDate(new Date());
-        state.draft = state.draft || { a: state.matchup.a, b: state.matchup.b, since: state.matchup.since };
-        const save = el('button', { type: 'submit', class: 'sb-btn sb-btn-primary', text: 'Start matchup' });
-        updateSave = () => { save.disabled = !(state.draft.a && state.draft.b); };
-        updateSave();
-        const sinceInput = el('input', {
-            id: 'sb-since', type: 'date', value: state.draft.since, max: addDays(today, -1),
-            min: addDays(today, -MAX_HISTORY_DAYS),
-            onchange: e => { if (validSince(e.target.value)) state.draft.since = e.target.value; },
-        });
-        return el('form', { class: 'sb-card sb-editor', onsubmit: e => {
-            e.preventDefault();
-            if (!state.draft.a || !state.draft.b) return;
-            const { a, b } = state.draft;
-            const oldest = addDays(today, -MAX_HISTORY_DAYS);
-            const since = state.draft.since < oldest ? oldest : state.draft.since;
-            state.editing = false;
-            state.draft = null;
-            setMatchup({ a, b, since });
-        } }, [
-            el('h3', { text: 'Pick two places' }),
-            cityField('a', 'Your city'),
-            cityField('b', 'Their city'),
-            el('div', { class: 'sb-field' }, [el('label', { for: 'sb-since', text: 'Count wins starting' }), sinceInput]),
-            el('p', { class: 'sb-note', text: 'Everyone you share the link with sees the same score, counted from this date.' }),
-            save,
-        ]);
-    }
-
     function share() {
         const url = shareUrl(state.matchup);
         const m = state.matchup;
@@ -562,7 +474,6 @@
         const host = root();
         if (!host) return;
         const parts = [renderMatchupBar()];
-        if (state.editing) parts.push(renderEditor());
         if (state.loading) {
             parts.push(el('div', { class: 'sb-card sb-loading', 'aria-busy': 'true' }, [
                 el('div', { class: 'sb-skel sb-skel-lg' }), el('div', { class: 'sb-skel' }), el('div', { class: 'sb-skel' }),
@@ -571,7 +482,7 @@
         } else if (state.error) {
             parts.push(el('div', { class: 'sb-card sb-empty' }, [
                 el('p', { text: 'Couldn\'t load the weather data for this matchup.' }),
-                el('button', { type: 'button', class: 'sb-btn', text: 'Try again', onclick: () => setMatchup(state.matchup, true) }),
+                el('button', { type: 'button', class: 'sb-btn', text: 'Try again', onclick: () => load(state.matchup, true) }),
             ]));
         } else if (!state.result || !state.result.summary) {
             parts.push(el('p', { class: 'sb-card sb-empty', text: 'No finished days yet. The first result shows up tomorrow.' }));
@@ -583,21 +494,23 @@
         host.replaceChildren(...parts);
     }
 
-    async function setMatchup(m, force) {
-        const changed = !state.matchup || !sameMatchup(m, state.matchup);
+    async function load(m, force) {
+        const host = root();
+        if (!host) return;
+        if (!m) { state.matchup = null; host.hidden = true; return; }
+        if (!force && state.matchup && sameMatchup(m, state.matchup) && (state.result || state.loading)) return;
         state.matchup = m;
-        remember(m);
-        if (changed || force) {
-            // Keep the address bar in sync so the current URL is always shareable.
-            const params = new URLSearchParams(window.location.search);
-            if (params.has('a') || changed) history.replaceState(null, '', shareUrl(m));
-        }
+        host.hidden = false;
         state.loading = true;
         state.error = null;
         render();
+        const mine = m;
         try {
-            state.result = await computeMatchup(m);
+            const result = await computeMatchup(m);
+            if (state.matchup !== mine) return; // a newer matchup took over
+            state.result = result;
         } catch (e) {
+            if (state.matchup !== mine) return;
             console.warn('Scoreboard failed:', e);
             state.error = e;
         }
@@ -605,37 +518,24 @@
         render();
     }
 
-    const US_STATES = { Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY', 'District of Columbia': 'DC' };
-
-    // Open the scoreboard tab without depending on app.js, which wires its
-    // tab clicks only after its own data loads.
-    function showTab() {
-        const tab = document.querySelector('.tab-btn[data-tab="scoreboard"]');
-        const panel = document.getElementById('scoreboard');
-        if (!tab || !panel) return;
-        document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t === panel));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === tab));
-    }
-
     function init() {
         if (!root()) return;
-        const tabBtn = document.querySelector('.tab-btn[data-tab="scoreboard"]');
-        if (tabBtn) tabBtn.addEventListener('click', showTab);
-        root().hidden = false;
-        const { matchup, fromLink } = initialMatchup();
-        if (fromLink || window.location.hash === '#scoreboard') {
-            showTab();
+        document.addEventListener('twoskies:matchup', e => load(e.detail || currentMatchup()));
+        load(currentMatchup());
+        if (window.location.hash === '#scoreboard' && state.matchup) {
             setTimeout(() => root().scrollIntoView({ block: 'start' }), 50);
         }
-        setMatchup(matchup);
     }
 
     // Exposed for tests and for the redesign to mount/restyle as needed.
-    window.Scoreboard = { init, computeMatchup, scoreDay, summarize, shareUrl, matchupFromParams };
+    window.Scoreboard = { init, load, computeMatchup, scoreDay, summarize, shareUrl, matchupFromParams };
     // The redesigned top bar's Share button calls these when present.
     window.TwoSkies = Object.assign(window.TwoSkies || {}, {
         share,
-        getShareUrl: () => shareUrl(state.matchup || initialMatchup().matchup),
+        getShareUrl: () => { const m = state.matchup || currentMatchup(); return m ? shareUrl(m) : window.location.href; },
+        // Start date for a brand-new matchup: a year back, so it opens with a
+        // full season of results instead of an empty board.
+        defaultSince: () => addDays(isoDate(new Date()), -DEFAULT_HISTORY_DAYS),
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
