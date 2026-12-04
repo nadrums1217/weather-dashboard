@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1026">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Live weather and daylight for Oneonta, NY and Greenville, SC, side by side.">
-  <title>Two Skies · Oneonta &amp; Greenville weather</title>
+  <meta name="description" content="Weather, daylight and a running score for any two places, side by side.">
+  <title>Two Skies · weather for two places</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23ffc857'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,11 +31,14 @@
     </div>
 
     <div class="city-switch" role="tablist" aria-label="Choose a city">
-      <button role="tab" class="city-btn" data-city="oneonta" aria-selected="true">Oneonta<small>NY</small></button>
-      <button role="tab" class="city-btn" data-city="greenville" aria-selected="false">Greenville<small>SC</small></button>
+      <button role="tab" class="city-btn" data-city="a" aria-selected="true">&nbsp;</button>
+      <button role="tab" class="city-btn" data-city="b" aria-selected="false">&nbsp;</button>
       <span class="city-pill" aria-hidden="true"></span>
     </div>
 
+    <button class="icon-btn" type="button" data-change-places aria-label="Change places">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    </button>
     <button class="share-btn" type="button" data-share aria-label="Share this matchup">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg>
       <span>Share</span>
@@ -55,7 +58,7 @@
     <section id="now" class="card hero" data-reveal aria-labelledby="hero-city">
       <div class="hero-top">
         <div>
-          <h1 id="hero-city" class="hero-city"><span data-bind="city">Oneonta</span><span class="hero-region" data-bind="region">NY</span></h1>
+          <h1 id="hero-city" class="hero-city"><span data-bind="city">&nbsp;</span><span class="hero-region" data-bind="region"></span></h1>
           <p class="hero-clock"><span data-bind="clock">--</span></p>
         </div>
         <div class="hero-icon" data-bind="icon"></div>
@@ -117,7 +120,7 @@
             <li><i class="lg-civil"></i>Civil</li>
             <li><i class="lg-nautical"></i>Nautical</li>
             <li><i class="lg-astro"></i>Astronomical twilight</li>
-            <li><i class="lg-other"></i><span data-bind="otherCity">Greenville</span> sunrise &amp; sunset</li>
+            <li><i class="lg-other"></i><span data-bind="otherCity"></span> sunrise &amp; sunset</li>
           </ul>
         </div>
       </div>
@@ -144,9 +147,9 @@
       <header class="card-head">
         <div>
           <p class="eyebrow">Head to head</p>
-          <h2 id="compare-title" class="card-title">Oneonta vs Greenville</h2>
+          <h2 id="compare-title" class="card-title">Head to head</h2>
         </div>
-        <div class="vs-legend"><span class="c-one">Oneonta</span><span class="c-two">Greenville</span></div>
+        <div class="vs-legend"><span class="c-one"></span><span class="c-two"></span></div>
       </header>
       <ul class="vs" data-bind="vs"></ul>
     </section>
@@ -158,7 +161,7 @@
           <p class="eyebrow">Last 30 days</p>
           <h2 id="trends-title" class="card-title">Trends</h2>
         </div>
-        <div class="vs-legend"><span class="c-one">Oneonta</span><span class="c-two">Greenville</span></div>
+        <div class="vs-legend"><span class="c-one"></span><span class="c-two"></span></div>
       </header>
       <div class="segmented" role="tablist" aria-label="Metric" data-bind="metricTabs">
         <button role="tab" aria-selected="true" data-metric="temp">Temperature</button>
@@ -177,7 +180,7 @@
   </main>
 
   <footer class="footer">
-    <p><span data-bind="updated">Checking data…</span> · Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device · <a href="#" data-open-welcome>How it works</a></p>
+    <p><span data-bind="updated">Checking data…</span> · Weather and places by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device · <a href="#" data-open-welcome>How it works</a></p>
   </footer>
 
   <dialog class="welcome" data-welcome aria-labelledby="wl-title-0">
@@ -190,21 +193,26 @@
       <div class="wl-share-orb"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg></div>
     </div>
     <div class="wl-slides">
-      <section class="wl-slide is-active">
-        <p class="eyebrow">Welcome to Two Skies</p>
-        <h2 id="wl-title-0" class="wl-title">Two cities, one glance</h2>
-        <p class="wl-text">Weather for the people you care about, side by side. Swipe the big card or tap the switch at the top to flip between them.</p>
-        <div class="wl-cities" data-wl-cities></div>
+      <section class="wl-slide wl-pick is-active">
+        <p class="eyebrow" data-wl-eyebrow>Welcome to Two Skies</p>
+        <h2 id="wl-title-0" class="wl-title" data-wl-title0>Two places, one glance</h2>
+        <p class="wl-text">Weather, daylight and a running score for two places you care about, side by side.</p>
+        <div class="wl-fields">
+          <div class="cf" data-field-a></div>
+          <span class="wl-vs" aria-hidden="true">vs</span>
+          <div class="cf" data-field-b></div>
+        </div>
+        <p class="wl-hint" data-wl-hint aria-live="polite"></p>
       </section>
       <section class="wl-slide">
         <p class="eyebrow">Daylight</p>
         <h2 class="wl-title">Watch the light shift</h2>
-        <p class="wl-text">See where the sun is right now, how long until sunset, and drag through the year to watch days stretch and shrink in both places.</p>
+        <p class="wl-text">See where the sun is right now, how long until sunset, and drag through the year to watch days stretch and shrink in both places. Swipe the big card or tap the switch at the top to flip between them.</p>
       </section>
       <section class="wl-slide">
         <p class="eyebrow">Share</p>
         <h2 class="wl-title">Share your matchup</h2>
-        <p class="wl-text">Send the link to family. Everyone who opens it sees the same two cities and the same score, on any device.</p>
+        <p class="wl-text">Send the link to family. Everyone who opens it sees the same two places and the same score, on any device.</p>
       </section>
     </div>
     <div class="wl-foot">

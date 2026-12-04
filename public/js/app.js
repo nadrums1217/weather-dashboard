@@ -4,14 +4,11 @@ import { renderChart } from './charts.js';
 import { DaylightViz, fmtDuration } from './daylight.js';
 import { setupOnboarding, share } from './onboarding.js';
 
-const CITIES = {
-  oneonta: { key: 'oneonta', name: 'Oneonta', region: 'NY', short: 'Oneonta', lat: 42.4534, lng: -75.051, color: 'var(--c-one)' },
-  greenville: { key: 'greenville', name: 'Greenville', region: 'SC', short: 'Greenville', lat: 34.8526, lng: -82.394, color: 'var(--c-two)' },
-};
-// The matchup shown on the page. Everything below reads cities from here, so a future
-// city picker / shared matchup only has to change this list (and supply the data).
-const MATCHUP = ['oneonta', 'greenville'];
-const [K1, K2] = MATCHUP;
+import { initialMatchup, commitMatchup, shareUrl, splitName, defaultSince } from './matchup.js';
+
+// Slot keys: 'a' is the first place, 'b' the second. CITIES is filled from the matchup.
+const K1 = 'a', K2 = 'b';
+const CITIES = {};
 const SLOT_COLORS = ['#7dd3fc', '#f9a8d4'];
 const otherOf = (key) => (key === K1 ? K2 : K1);
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,11 +22,27 @@ const store = {
 
 // ---------------------------------------------------------------- data
 
-async function fetchJSON(path) {
-  const res = await fetch(path, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
-  return { json: await res.json(), modified: res.headers.get('last-modified') };
+const API = 'https://api.open-meteo.com/v1/forecast';
+const ARCHIVE = 'https://archive-api.open-meteo.com/v1/archive';
+const UNITS = 'temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=auto';
+const HOURLY = 'temperature_2m,precipitation,sunshine_duration,is_day,wind_speed_10m,wind_direction_10m,relative_humidity_2m,dew_point_2m,apparent_temperature,weather_code,uv_index';
+const DAILY = 'weather_code,precipitation_sum,precipitation_probability_max';
+
+/** fetch JSON with a short session cache so flipping back and forth is instant. */
+async function fetchJSON(url, ttlMin = 20) {
+  const key = `ts:${url}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (hit && Date.now() - hit.at < ttlMin * 6e4) return hit;
+  } catch { /* ignore */ }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+  const out = { json: await res.json(), at: Date.now() };
+  try { sessionStorage.setItem(key, JSON.stringify(out)); } catch { /* quota */ }
+  return out;
 }
+
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /** Turn Open-Meteo hourly arrays into row objects with real UTC timestamps. */
 function hourlyRows(data) {
@@ -69,27 +82,22 @@ function dailyFromHourly(rows) {
 }
 
 async function loadCity(key) {
-  const [f, h, y] = await Promise.all([
-    fetchJSON(`./${key}_forecast.json`),
-    fetchJSON(`./${key}_historical.json`),
-    fetchJSON(`./${key}_yearly_daily.json`).catch(() => null),
-  ]);
-  const tz = f.json.timezone || 'America/New_York';
   const city = CITIES[key];
+  const loc = `latitude=${city.lat}&longitude=${city.lng}`;
+  const [f, y] = await Promise.all([
+    fetchJSON(`${API}?${loc}&hourly=${HOURLY}&daily=${DAILY}&${UNITS}&past_days=31&forecast_days=16`),
+    // Archive data lags a few days; a year of daily means is enough for the monthly chart.
+    fetchJSON(`${ARCHIVE}?${loc}&daily=temperature_2m_mean&${UNITS}&start_date=${isoDay(Date.now() - 371 * 864e5)}&end_date=${isoDay(Date.now() - 6 * 864e5)}`, 720).catch(() => null),
+  ]);
+  const tz = f.json.timezone || 'UTC';
   city.tz = tz;
-  const fRows = hourlyRows(f.json);
-  const hRows = hourlyRows(h.json);
+  const rows = hourlyRows(f.json);
   const dailyApi = f.json.daily;
-  return {
-    city, tz, modified: f.modified,
-    hourly: fRows,
-    daily: dailyFromHourly(fRows).map((d) => {
-      const i = dailyApi.time.indexOf(d.date);
-      return i < 0 ? d : { ...d, code: dailyApi.weather_code[i], pop: dailyApi.precipitation_probability_max[i], precipApi: dailyApi.precipitation_sum[i] };
-    }),
-    history: dailyFromHourly(hRows),
-    yearly: y ? y.json.daily : null,
-  };
+  const daily = dailyFromHourly(rows).map((d) => {
+    const i = dailyApi.time.indexOf(d.date);
+    return i < 0 ? d : { ...d, code: dailyApi.weather_code[i], pop: dailyApi.precipitation_probability_max[i], precipApi: dailyApi.precipitation_sum[i] };
+  });
+  return { city, tz, fetchedAt: f.at, hourly: rows, daily, history: daily, yearly: y ? y.json.daily : null };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -400,12 +408,9 @@ function setupReveal() {
   items.forEach((i) => io.observe(i));
 }
 
-function updatedLabel(modified) {
-  if (!modified) return 'Data from the latest hourly update';
-  const ms = Date.now() - new Date(modified).getTime();
-  const mins = Math.round(ms / 6e4);
-  const rel = mins < 2 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 48 * 60 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
-  return `Updated ${rel}`;
+function updatedLabel(at) {
+  const mins = Math.round((Date.now() - at) / 6e4);
+  return `Updated ${mins < 2 ? 'just now' : `${mins} min ago`}`;
 }
 
 function toast(msg) {
@@ -416,80 +421,136 @@ function toast(msg) {
   toast.timer = setTimeout(() => { t.classList.remove('show'); setTimeout(() => (t.hidden = true), 300); }, 3200);
 }
 
+function cityFrom(c, key) {
+  const { short, region } = splitName(c.name);
+  return { key, name: short, short, region, fullName: c.name, lat: c.lat, lng: c.lon, tz: 'UTC' };
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function labelMatchup() {
   const [c1, c2] = [CITIES[K1], CITIES[K2]];
   $$('.city-btn').forEach((b, i) => {
     const c = i === 0 ? c1 : c2;
     b.dataset.city = c.key;
-    b.innerHTML = `${c.name}<small>${c.region}</small>`;
+    b.innerHTML = `<span class="city-name">${escapeHtml(c.name)}</span>${c.region ? `<small>${escapeHtml(c.region)}</small>` : ''}`;
+    b.title = c.fullName;
   });
   $$('.c-one').forEach((n) => (n.textContent = c1.name));
   $$('.c-two').forEach((n) => (n.textContent = c2.name));
   $('#compare-title').textContent = `${c1.name} vs ${c2.name}`;
+  document.title = `${c1.name} vs ${c2.name} · Two Skies`;
 }
 
 // ---------------------------------------------------------------- boot
 
-async function main() {
-  setupReveal();
-  setupNav();
+let matchup = null;
+let all = null;
+let cityKey = K1;
+let metric = 'temp';
+let viz = null;
+let loadToken = 0;
+
+function updateSun() {
+  if (!viz?.city) return;
+  const s = viz.liveStats();
+  bind('sunHeadline').textContent = s.headline;
+  bind('sunSub').textContent = `${s.sub} · Solar noon ${s.solarNoon}, sun peaks at ${s.noonAlt}°`;
+}
+
+function renderCity(key, animate) {
+  const run = () => {
+    cityKey = key;
+    store.set('ts-slot', key);
+    const data = all[key];
+    const otherKey = otherOf(key);
+    $$('.city-btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.city === key)));
+    document.body.dataset.slot = key === K1 ? 'one' : 'two';
+    applySky(data);
+    renderHero(data);
+    renderDays(data);
+    viz.setCity(CITIES[key], CITIES[otherKey]);
+    bind('otherCity').textContent = CITIES[otherKey].name;
+    updateSun();
+  };
+  if (animate && document.startViewTransition && !reduceMotion()) document.startViewTransition(run);
+  else run();
+}
+
+async function loadMatchup(m) {
+  const token = ++loadToken;
+  matchup = m;
+  CITIES[K1] = cityFrom(m.a, K1);
+  CITIES[K2] = cityFrom(m.b, K2);
   labelMatchup();
-  let all;
+  document.body.classList.remove('has-error', 'is-empty');
+  document.body.classList.add('is-loading');
+  let loaded;
   try {
-    const loaded = await Promise.all(MATCHUP.map(loadCity));
-    all = Object.fromEntries(MATCHUP.map((k, i) => [k, loaded[i]]));
+    loaded = await Promise.all([loadCity(K1), loadCity(K2)]);
   } catch (err) {
+    if (token !== loadToken) return;
     console.error(err);
     document.body.classList.remove('is-loading');
     document.body.classList.add('has-error');
-    bind('cond').textContent = 'Couldn’t load the weather data.';
-    bind('summary').innerHTML = '<button class="ghost-btn" type="button" onclick="location.reload()">Try again</button>';
+    bind('cond').textContent = 'Couldn’t load the weather.';
+    bind('summary').innerHTML = '<button class="ghost-btn" type="button" data-retry>Try again</button>';
+    $('[data-retry]').onclick = () => loadMatchup(matchup);
     return;
   }
+  if (token !== loadToken) return; // a newer matchup was picked meanwhile
+  all = { [K1]: loaded[0], [K2]: loaded[1] };
+  viz.selected = null;
+  renderCity(cityKey in all ? cityKey : K1, false);
+  renderCompare(all, viz);
+  renderTrend(all, metric);
+  renderMonthly(all);
+  bind('updated').textContent = updatedLabel(Math.min(loaded[0].fetchedAt, loaded[1].fetchedAt));
+  document.body.classList.remove('is-loading');
+  document.body.classList.add('is-ready');
+}
 
-  const viz = new DaylightViz($('#daylight'));
-  let cityKey = MATCHUP.includes(store.get('city')) ? store.get('city') : K1;
-  let metric = 'temp';
+function setMatchup(m) {
+  commitMatchup(m);
+  loadMatchup(m);
+}
 
-  const renderCity = (key, animate) => {
-    const run = () => {
-      cityKey = key;
-      store.set('city', key);
-      const data = all[key];
-      const otherKey = otherOf(key);
-      $$('.city-btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.city === key)));
-      document.body.dataset.slot = key === K1 ? 'one' : 'two';
-      applySky(data);
-      renderHero(data);
-      renderDays(data);
-      viz.setCity(CITIES[key], CITIES[otherKey]);
-      bind('otherCity').textContent = CITIES[otherKey].name;
-      updateSun();
-    };
-    if (animate && document.startViewTransition && !reduceMotion()) document.startViewTransition(run);
-    else run();
-  };
+async function main() {
+  setupReveal();
+  setupNav();
+  viz = new DaylightViz($('#daylight'));
+  cityKey = store.get('ts-slot') === K2 ? K2 : K1;
 
-  const updateSun = () => {
-    const s = viz.liveStats();
-    bind('sunHeadline').textContent = s.headline;
-    bind('sunSub').textContent = `${s.sub} · Solar noon ${s.solarNoon}, sun peaks at ${s.noonAlt}°`;
-  };
+  const init = initialMatchup();
+  let onboarding = null;
 
-  $$('.city-btn').forEach((b) => b.addEventListener('click', () => b.dataset.city !== cityKey && renderCity(b.dataset.city, true)));
-  // Keyboard: arrow keys move between the two city tabs.
+  // Public API shared with the scoreboard (js/scoreboard.js).
+  window.TwoSkies = Object.assign(window.TwoSkies || {}, {
+    getMatchup: () => matchup,
+    setMatchup: (m) => setMatchup(m),
+    changeCities: () => onboarding?.open('edit'),
+  });
+  matchup = init.matchup;
+
+  onboarding = setupOnboarding({
+    getMatchup: () => matchup,
+    fromLink: init.fromLink,
+    onCommit: (a, b) => setMatchup({ a, b, since: defaultSince() }),
+    onShare: () => matchup && share(`${CITIES[K1].name} vs ${CITIES[K2].name}`, shareUrl(matchup), toast),
+  });
+
+  $$('.city-btn').forEach((b) => b.addEventListener('click', () => all && b.dataset.city !== cityKey && renderCity(b.dataset.city, true)));
   $('.city-switch').addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (!all || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     const next = otherOf(cityKey);
     renderCity(next, true);
     $(`.city-btn[data-city="${next}"]`).focus();
   });
-  // Swipe the hero card to switch cities.
   let sx = null, sy = null;
   const hero = $('#now');
   hero.addEventListener('touchstart', (e) => { if (e.target.closest('.hourly')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   hero.addEventListener('touchend', (e) => {
-    if (sx == null) return;
+    if (sx == null || !all) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -497,32 +558,22 @@ async function main() {
       if (next !== cityKey) renderCity(next, true);
     }
   });
-
   $$('[data-metric]').forEach((b) => b.addEventListener('click', () => {
     metric = b.dataset.metric;
     $$('[data-metric]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    renderTrend(all, metric);
+    if (all) renderTrend(all, metric);
   }));
 
-  setupOnboarding({
-    cities: MATCHUP.map((k) => CITIES[k]),
-    onShare: () => share(`${CITIES[K1].name} vs ${CITIES[K2].name}`, toast),
-  });
+  if (init.matchup) {
+    if (init.fromLink) commitMatchup(init.matchup); // remember a shared matchup on this device
+    loadMatchup(init.matchup);
+  } else {
+    document.body.classList.remove('is-loading');
+    document.body.classList.add('is-empty');
+  }
 
-  renderCity(cityKey, false);
-  renderCompare(all, viz);
-  renderTrend(all, metric);
-  renderMonthly(all);
-  bind('updated').textContent = updatedLabel(all[K1].modified);
-  document.body.classList.remove('is-loading');
-  document.body.classList.add('is-ready');
-
-  // Stale-data warning (Postel: be forgiving, but honest)
-  const lastHour = all[K1].hourly.at(-1).t;
-  if (lastHour < Date.now()) toast('Forecast data is out of date. The hourly update may have stopped.');
-
-  // Keep the clock, countdown and sun position live.
   setInterval(() => {
+    if (!all) return;
     const data = all[cityKey];
     bind('clock').textContent = clockFmt(data.tz).format(new Date());
     updateSun();

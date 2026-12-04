@@ -1,6 +1,8 @@
-// First-run welcome, Share button and one-time coach marks.
-// Share-link logic belongs to the scoreboard work: if it defines
-// window.TwoSkies.share() or window.TwoSkies.getShareUrl(), we use it.
+// First-run welcome (which is also where you pick your two places), the
+// "Change places" sheet, the Share button and one-time coach marks.
+
+import { cityField } from './picker.js';
+import { sameCity } from './matchup.js';
 
 const KEY_WELCOME = 'ts-welcome-v1';
 const KEY_COACH_SHARE = 'ts-coach-share-v1';
@@ -12,83 +14,134 @@ const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)')
 
 window.TwoSkies = window.TwoSkies || {};
 
-export async function share(matchupLabel, notify) {
+export async function share(matchupLabel, fallbackUrl, notify) {
   const api = window.TwoSkies;
   try {
     if (typeof api.share === 'function') return await api.share();
-    const url = typeof api.getShareUrl === 'function' ? await api.getShareUrl() : location.href.split('#')[0];
-    const data = { title: `${matchupLabel} · Two Skies`, text: `Weather and daylight for ${matchupLabel}`, url };
+    const url = typeof api.getShareUrl === 'function' ? await api.getShareUrl() : fallbackUrl;
+    const data = { title: `${matchupLabel} · Two Skies`, text: `Weather, daylight and a running score for ${matchupLabel}`, url };
     if (navigator.share && (!navigator.canShare || navigator.canShare(data))) { await navigator.share(data); return; }
     await navigator.clipboard.writeText(url);
-    notify('Link copied. Send it to anyone who should see this matchup.');
+    notify('Link copied. Anyone who opens it sees this matchup and its score.');
   } catch (err) {
     if (err && err.name === 'AbortError') return; // user closed the share sheet
     notify('Couldn’t share from this browser. Copy the address bar instead.');
   }
 }
 
-export function setupOnboarding({ cities, onShare }) {
+/**
+ * opts: { getMatchup(), onCommit(a, b), onShare(), fromLink }
+ */
+export function setupOnboarding(opts) {
   const dlg = document.querySelector('[data-welcome]');
   const shareBtn = document.querySelector('[data-share]');
   const slides = [...dlg.querySelectorAll('.wl-slide')];
   const dots = [...dlg.querySelectorAll('.wl-dot')];
+  const dotsWrap = dlg.querySelector('.wl-dots');
   const next = dlg.querySelector('[data-wl-next]');
   const back = dlg.querySelector('[data-wl-back]');
+  const skip = dlg.querySelector('[data-wl-skip]');
+  const shareNow = dlg.querySelector('[data-wl-share]');
+  const hint = dlg.querySelector('[data-wl-hint]');
   let i = 0;
+  let mode = 'tour'; // 'first' | 'tour' | 'edit'
 
-  dlg.querySelector('[data-wl-cities]').innerHTML = cities.map((c, n) =>
-    `<span class="wl-city wl-city-${n ? 'two' : 'one'}"><b>${c.name}</b>${c.region}</span>`).join('<span class="wl-vs">vs</span>');
+  const draft = { a: null, b: null };
+  const ready = () => draft.a && draft.b && !sameCity(draft.a, draft.b);
+  const updateNext = () => {
+    if (i !== 0) return;
+    next.disabled = !ready();
+    hint.textContent = draft.a && draft.b && sameCity(draft.a, draft.b) ? 'Pick two different places.'
+      : ready() ? '' : 'Pick two places to compare. You can change them any time.';
+  };
+  const fields = {};
+  fields.a = cityField(dlg.querySelector('[data-field-a]'), {
+    label: 'First place', slot: 'one',
+    onChange: (c) => { draft.a = c; updateNext(); if (c && !draft.b) setTimeout(() => fields.b.focus(), 50); },
+  });
+  fields.b = cityField(dlg.querySelector('[data-field-b]'), {
+    label: 'Second place', slot: 'two',
+    onChange: (c) => { draft.b = c; updateNext(); if (c && ready()) next.focus({ preventScroll: true }); },
+  });
 
+  const lastIndex = () => (mode === 'edit' ? 0 : slides.length - 1);
   const go = (to) => {
-    i = Math.max(0, Math.min(slides.length - 1, to));
+    if (to > 0 && !ready()) return;
+    i = Math.max(0, Math.min(lastIndex(), to));
     slides.forEach((s, n) => { s.classList.toggle('is-active', n === i); s.setAttribute('aria-hidden', String(n !== i)); s.inert = n !== i; });
     dots.forEach((d, n) => { d.classList.toggle('is-active', n === i); d.setAttribute('aria-current', n === i ? 'step' : 'false'); });
     dlg.style.setProperty('--step', i);
+    dlg.dataset.step = i;
     back.hidden = i === 0;
-    const last = i === slides.length - 1;
-    next.textContent = last ? 'Explore' : 'Next';
-    dlg.querySelector('[data-wl-share]').hidden = !last;
+    const last = i === lastIndex();
+    next.textContent = mode === 'edit' ? 'Save' : last ? 'Explore' : 'Next';
+    next.disabled = false;
+    shareNow.hidden = !(last && mode !== 'edit');
+    updateNext();
   };
 
-  const close = () => {
-    store.set(KEY_WELCOME, '1');
-    if (reduceMotion()) { dlg.close(); afterClose(); return; }
+  const commitDraft = () => {
+    const cur = opts.getMatchup();
+    if (ready() && !(cur && sameCity(cur.a, draft.a) && sameCity(cur.b, draft.b))) opts.onCommit(draft.a, draft.b);
+  };
+  const shareTip = () => coach(shareBtn, KEY_COACH_SHARE, 'Share this matchup', 'Send the link to family so you all see the same places and the same score.');
+
+  const close = ({ commit }) => {
+    if (commit) commitDraft();
+    if (!opts.getMatchup()) return; // never leave the user with nothing to look at
+    const wasEdit = mode === 'edit';
+    if (!wasEdit) store.set(KEY_WELCOME, '1');
+    const done = () => { dlg.close(); dlg.classList.remove('is-closing'); if (!wasEdit) setTimeout(shareTip, 600); };
+    if (reduceMotion()) return done();
     dlg.classList.add('is-closing');
-    setTimeout(() => { dlg.close(); dlg.classList.remove('is-closing'); afterClose(); }, 320);
+    setTimeout(done, 320);
   };
-  const afterClose = () => setTimeout(() => coach(shareBtn, KEY_COACH_SHARE,
-    'Share this matchup', 'Send the link to family so you both see the same cities and score.'), 500);
 
-  next.addEventListener('click', () => (i === slides.length - 1 ? close() : go(i + 1)));
+  next.addEventListener('click', () => (i === lastIndex() ? close({ commit: true }) : go(i + 1)));
   back.addEventListener('click', () => go(i - 1));
   dots.forEach((d, n) => d.addEventListener('click', () => go(n)));
-  dlg.querySelector('[data-wl-skip]').addEventListener('click', close);
-  dlg.querySelector('[data-wl-share]').addEventListener('click', () => { store.set(KEY_COACH_SHARE, '1'); close(); onShare(); });
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  skip.addEventListener('click', () => close({ commit: mode !== 'edit' }));
+  shareNow.addEventListener('click', () => { store.set(KEY_COACH_SHARE, '1'); close({ commit: true }); setTimeout(opts.onShare, 400); });
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close({ commit: false }); });
   dlg.addEventListener('keydown', (e) => {
+    if (e.target.matches('input')) return;
     if (e.key === 'ArrowRight') go(i + 1);
     if (e.key === 'ArrowLeft') go(i - 1);
   });
-  // swipe between slides
   let sx = null;
-  dlg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  dlg.addEventListener('touchstart', (e) => { if (e.target.closest('.cf')) return; sx = e.touches[0].clientX; }, { passive: true });
   dlg.addEventListener('touchend', (e) => {
     if (sx == null) return;
     const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
   });
 
-  shareBtn.addEventListener('click', () => { store.set(KEY_COACH_SHARE, '1'); shareBtn.classList.remove('is-coached'); dismissCoach(); onShare(); });
-  document.querySelectorAll('[data-open-welcome]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
+  const open = (m) => {
+    mode = m;
+    dlg.dataset.mode = m;
+    const cur = opts.getMatchup();
+    draft.a = cur?.a || null; draft.b = cur?.b || null;
+    fields.a.set(draft.a); fields.b.set(draft.b);
+    skip.hidden = !cur;
+    skip.textContent = m === 'edit' ? 'Cancel' : 'Skip';
+    dotsWrap.hidden = m === 'edit';
+    dlg.querySelector('[data-wl-eyebrow]').textContent = m === 'edit' ? 'Change places' : 'Welcome to Two Skies';
+    dlg.querySelector('[data-wl-title0]').textContent = m === 'edit' ? 'Pick two places' : 'Two places, one glance';
+    go(0);
+    if (!dlg.open) dlg.showModal();
+    if (!draft.a) fields.a.focus(); else next.focus({ preventScroll: true, focusVisible: false });
+  };
 
-  const open = () => { go(0); dlg.showModal(); next.focus({ preventScroll: true, focusVisible: false }); };
+  shareBtn.addEventListener('click', () => { store.set(KEY_COACH_SHARE, '1'); shareBtn.classList.remove('is-coached'); dismissCoach(); opts.onShare(); });
+  document.querySelectorAll('[data-open-welcome]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open('tour'); }));
+  document.querySelectorAll('[data-change-places]').forEach((b) => b.addEventListener('click', () => open('edit')));
+
   const params = new URLSearchParams(location.search);
-  const forced = params.has('welcome');
-  // Someone arriving from a shared matchup link came to see that scoreboard:
-  // don't cover it with the welcome. They can still open it from the footer.
-  const fromShareLink = params.has('a') && params.has('b');
-  if (forced || (!fromShareLink && !store.get(KEY_WELCOME))) setTimeout(open, 350);
-  else setTimeout(() => coach(shareBtn, KEY_COACH_SHARE, 'Share this matchup', 'Send the link to family so you both see the same cities and score.'), 1500);
+  if (!opts.getMatchup()) setTimeout(() => open('first'), 250);
+  else if (params.has('welcome') || (!opts.fromLink && !store.get(KEY_WELCOME))) setTimeout(() => open('tour'), 350);
+  else if (!opts.fromLink) setTimeout(shareTip, 1500);
+
+  return { open };
 }
 
 // ---------------------------------------------------------------- coach marks
