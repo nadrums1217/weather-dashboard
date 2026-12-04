@@ -36,14 +36,17 @@ export function buildYear(city, year) {
     const dt = new Date(start + i * 864e5);
     const noon = zonedTimeToUtc(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate(), 12, 0, city.tz);
     const t = sunTimes(noon, city.lat, city.lng);
-    const m = (ms) => minutesOfDay(ms, city.tz);
+    // Near the poles an event may not happen at all (midnight sun / polar night):
+    // treat it as all-day light or all-day dark so the charts stay drawable.
+    const up = t.noonAltitude > 0;
+    const m = (ms, isRise) => (Number.isFinite(ms) ? minutesOfDay(ms, city.tz) : up ? (isRise ? 0 : 1440) : 720);
     rows.push({
       date: dt, noonUtc: noon, times: t,
-      sunrise: m(t.sun.rise), sunset: m(t.sun.set),
-      civilDawn: m(t.civil.rise), civilDusk: m(t.civil.set),
-      nautDawn: m(t.nautical.rise), nautDusk: m(t.nautical.set),
-      astroDawn: m(t.astronomical.rise), astroDusk: m(t.astronomical.set),
-      dayLength: t.dayLengthMs, noonAlt: t.noonAltitude,
+      sunrise: m(t.sun.rise, true), sunset: m(t.sun.set, false),
+      civilDawn: m(t.civil.rise, true), civilDusk: m(t.civil.set, false),
+      nautDawn: m(t.nautical.rise, true), nautDusk: m(t.nautical.set, false),
+      astroDawn: m(t.astronomical.rise, true), astroDusk: m(t.astronomical.set, false),
+      dayLength: Number.isFinite(t.dayLengthMs) ? t.dayLengthMs : up ? 864e5 : 0, noonAlt: t.noonAltitude,
     });
   }
   return rows;
@@ -82,7 +85,7 @@ export class DaylightViz {
   }
 
   yearFor(city) {
-    const key = `${city.key}-${this.year}`;
+    const key = `${city.lat},${city.lng},${city.tz}-${this.year}`;
     if (!this.years.has(key)) this.years.set(key, buildYear(city, this.year));
     return this.years.get(key);
   }
@@ -365,6 +368,10 @@ export class DaylightViz {
     const t = this.rows[this.todayIndex].times;
     const fmt = clockFmt(this.city.tz);
     const alt = sunAltitude(now, this.city.lat, this.city.lng);
+    if (!Number.isFinite(t.sun.rise) || !Number.isFinite(t.sun.set)) {
+      const up = t.noonAltitude > 0;
+      return { headline: up ? 'The sun doesn’t set today' : 'The sun doesn’t rise today', sub: up ? 'Midnight sun' : 'Polar night', alt, solarNoon: fmt.format(t.noon), noonAlt: Math.round(t.noonAltitude) };
+    }
     let headline, sub;
     if (now < t.sun.rise) { headline = `Sunrise in ${fmtDuration(t.sun.rise - now)}`; sub = `First light ${fmt.format(t.civil.rise)}`; }
     else if (now < t.sun.set) { headline = `Sunset in ${fmtDuration(t.sun.set - now)}`; sub = `Golden hour from ${fmt.format(goldenStart(t, this.city))}`; }
