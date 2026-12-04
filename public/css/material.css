@@ -364,3 +364,33 @@ body[data-sky="night"] .hero::before { background: radial-gradient(120% 70% at 8
 body[data-slot="two"] .ins-a { color: var(--c-two); } body[data-slot="two"] .ins-b { color: var(--c-one); }
 .ins-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 .ins-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Phone alignment pass: one 16px inset everywhere, nothing wider than its card ---- */
+@media (max-width: 639.98px) {
+  :root { --pad: 16px; }
+  .layout { padding-left: 16px; padding-right: 16px; }
+  .topbar { padding-left: 16px; padding-right: 4px; }
+  /* metric chips wrap onto a second row instead of running off the card */
+  .segmented { flex-wrap: wrap; overflow: visible; margin: 0 0 12px; padding: 2px 0; gap: 8px; }
+}
+/* the hour strip snaps items to the card's content edge, not the card's outer edge */
+.hourly { scroll-padding-inline: var(--pad); }
+/* scoreboard: a single column that can shrink, so its content keeps the card padding on both sides */
+section#scoreboard { grid-template-columns: minmax(0, 1fr); }
+section#scoreboard > * { min-width: 0; }
+/* card headers: the legend drops under the title instead of squeezing it */
+.card-head { flex-wrap: wrap; row-gap: 8px; }
+.card-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.vs-legend { justify-content: flex-start; }
+.footer { line-height: 20px; padding: 24px 16px 16px; }
+.footer a { padding: 0; }
+section#scoreboard .sb-days { grid-template-columns: minmax(0, 1fr); }
+section#scoreboard .sb-day, section#scoreboard .sb-day summary { min-width: 0; }
+section#scoreboard .sb-day-date { min-width: 0; }
+.sb-streak, .sb-matchup-names, .footer, .wl-text, .wl-hint { text-wrap: balance; }
+/* narrow phones: tighten day rows so the result never truncates */
+@media (max-width: 399.98px) {
+  section#scoreboard .sb-day summary { gap: 8px; }
+  section#scoreboard .sb-day summary > .sb-dot { display: none; }
+  section#scoreboard .sb-prov { padding: 0 6px; font-size: 11px; }
+}
