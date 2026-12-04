@@ -394,3 +394,24 @@ section#scoreboard .sb-day-date { min-width: 0; }
   section#scoreboard .sb-day summary > .sb-dot { display: none; }
   section#scoreboard .sb-prov { padding: 0 6px; font-size: 11px; }
 }
+
+/* ---- Place picker: both fields identical in every state ---- */
+.welcome { background: var(--md-surface-container-low); }
+@media (min-width: 960px) { .welcome { background: var(--md-surface-container); } }
+.cf-input { background: var(--md-surface-container-high); }
+.cf-input:focus { background: var(--md-surface-container-highest); }
+.cf-pin { position: absolute; left: 16px; top: 50%; width: 24px; height: 24px; transform: translateY(-50%); fill: none; stroke-width: 1.8; stroke-linejoin: round; pointer-events: none; display: none; }
+[data-field-a] .cf-pin { stroke: var(--c-one); }
+[data-field-b] .cf-pin { stroke: var(--c-two); }
+.cf.is-set .cf-icon { display: none; }
+.cf.is-set .cf-pin { display: block; }
+.cf.is-set .cf-input { font-weight: 500; }
+/* suggestions: a menu surface that reads as separate from the sheet and the field */
+.cf-list { background: var(--md-surface-container-highest); border-radius: var(--md-shape-l); padding: 8px 0; margin-top: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15); max-height: 288px; }
+.cf-list li small { font-size: 12px; line-height: 16px; color: var(--md-on-surface-variant); }
+/* side by side: both columns start at the top, "vs" sits on the field line, a menu only grows its own column */
+@media (min-width: 960px) {
+  .wl-fields { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
+  .wl-fields .wl-vs { margin-top: 24px; }
+}

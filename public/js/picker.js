@@ -11,8 +11,10 @@ export function placeName(r) {
   return `${r.name}, ${r.country || r.admin1 || ''}`.replace(/, $/, '');
 }
 
-function detail(r) {
-  return [r.admin2, r.country_code === 'US' ? r.admin1 : r.country].filter(Boolean).join(' · ');
+function detail(r, q) {
+  // When someone searches by ZIP or postal code, echo the code they typed so the match is obvious.
+  const code = /^\d/.test(q) && (r.postcodes || []).find((c) => c.toLowerCase().startsWith(q.toLowerCase()));
+  return [r.admin2, r.country_code === 'US' ? r.admin1 : r.country, code].filter(Boolean).join(' · ');
 }
 
 const cache = new Map();
@@ -24,7 +26,7 @@ async function search(q, signal) {
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
   const data = await res.json();
   const out = (data.results || []).map((r) => ({
-    name: placeName(r), detail: detail(r), lat: +r.latitude.toFixed(4), lon: +r.longitude.toFixed(4),
+    name: placeName(r), detail: detail(r, q), lat: +r.latitude.toFixed(4), lon: +r.longitude.toFixed(4),
   }));
   cache.set(key, out);
   return out;
@@ -41,8 +43,9 @@ export function cityField(host, { label, slot, value = null, onChange }) {
     <label class="cf-label" for="${id}"><i class="cf-dot cf-${slot}"></i>${esc(label)}</label>
     <div class="cf-box">
       <svg class="cf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <svg class="cf-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
       <input id="${id}" class="cf-input" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"
-        placeholder="Search a city or town" role="combobox" aria-expanded="false" aria-controls="${id}-list" aria-autocomplete="list">
+        placeholder="City, town or ZIP code" role="combobox" aria-expanded="false" aria-controls="${id}-list" aria-autocomplete="list">
       <button class="cf-clear" type="button" aria-label="Change ${esc(label)}" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -76,7 +79,7 @@ export function cityField(host, { label, slot, value = null, onChange }) {
       <b>${esc(r.name)}</b><small>${esc(r.detail)}</small></li>`).join('');
     list.hidden = !items.length;
     input.setAttribute('aria-expanded', String(!!items.length));
-    status.textContent = items.length ? '' : 'No places found. Try a nearby town or add the state.';
+    status.textContent = items.length ? '' : /^\d/.test(input.value.trim()) ? 'No place found for that code. Try the town name instead.' : 'No places found. Try a nearby town or add the state.';
   };
 
   input.addEventListener('input', () => {
