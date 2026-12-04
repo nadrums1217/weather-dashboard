@@ -32,7 +32,7 @@ Severity: **High** blocks or misleads, **Med** costs effort or trust, **Low** po
 | **Doherty Threshold** (<400 ms) | Blank placeholders until Chart.js (~200 KB) and six JSON files loaded; then nothing, because of the crash | High | No chart library; shimmer skeletons appear instantly; numbers count up as data lands |
 | **Fitts's Law** | Tabs at the top of a phone screen, 36 px tall | Med | Bottom tab bar in the thumb zone on phones, all targets ≥ 40 px; whole ribbon is a drag target; large slider thumb |
 | **Flow** | Tab switches reset scroll and hid context | Med | Single scrolling page with scroll-spy nav, so nothing is hidden behind a tab |
-| **Goal-Gradient Effect** | Nothing showed progress toward an event | Low | "Sunset in 6h 2m" countdown and a sun moving along today's arc |
+| **Goal-Gradient Effect** | Nothing showed progress toward an event | Low | "Sunset in 6h 2m" countdown and a sun moving along today's arc; in the welcome the sun crosses the sky as you advance through the steps |
 | **Hick's Law** | 3 tabs × 7 charts × 2 cities to scan | Med | Five nav items, two city buttons, five metric chips |
 | **Jakob's Law** | Custom layout unlike any weather app | Med | Familiar patterns: big temperature + condition, horizontal hourly strip, 10-day list with temperature range bars, iOS-style segmented control |
 | **Law of Common Region** | Metric tiles all identical boxes regardless of meaning | Low | Cards group related data; chips sit inside the hero they describe |
@@ -43,7 +43,7 @@ Severity: **High** blocks or misleads, **Med** costs effort or trust, **Low** po
 | **Mental Model** | "Precipitation" tile showed the current hour but was labeled "Next 24h" | Med | Labels say exactly what the number is ("Rain, 24h" is the 24-hour sum) |
 | **Miller's Law** | 6 metrics per city, 24 hourly rows | Med | 4 headline chips; hourly reduced to a glanceable strip with a temperature curve |
 | **Occam's Razor** | Two cards, a 7-day grid, a precip table and a comparison table all repeated the same data | Med | Each number appears once, where it is most useful |
-| **Paradox of the Active User** | Nothing explained, but nothing needed explaining either | Low | Interactions are discoverable by default (drag the ribbon, tap a chart); a one-line hint under charts |
+| **Paradox of the Active User** | Nothing explained | Low | People skip tutorials, so the first-run welcome is 3 short, swipeable, skippable cards shown once (reopen from "How it works" in the footer). Everything else is discoverable in place: drag the ribbon, tap a chart, one-line hint under charts |
 | **Pareto Principle** | Most screen space went to historical charts few people need daily | Med | Now and Daylight come first; history is last |
 | **Parkinson's Law** | n/a | — | Sun math is computed on device, so the year view is instant |
 | **Peak-End Rule** | Session ended on a dense table | Low | The "Play the year" daylight animation is the memorable peak; the page ends on a clean monthly chart |
@@ -53,7 +53,7 @@ Severity: **High** blocks or misleads, **Med** costs effort or trust, **Low** po
 | **Tesler's Law** | User had to read 24 precip rows to know when rain arrives | Med | A plain-language summary does it for them: "Rain likely around 8p." |
 | **Von Restorff Effect** | Nothing stood out | Low | The current hour, today's range dot and the sun glow are the only bright accents; Play button is the only warm-filled button |
 | **Working Memory** | Comparing cities meant remembering numbers across two columns or tabs | Med | Head-to-head card puts both values on one line; daylight readout shows the other city's day length inline |
-| **Zeigarnik Effect** | n/a | — | Not used deliberately; nothing should feel unfinished on a weather page |
+| **Zeigarnik Effect** | n/a | Low | Welcome progress dots show the remaining steps, and the Share button pulses with a one-time tip until it's used or dismissed |
 
 ## Accessibility and platform checks
 

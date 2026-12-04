@@ -2,6 +2,7 @@ import { sunAltitude, zonedTimeToUtc, zonedParts, zonedDateKey } from './solar.j
 import { weatherIcon, condition } from './icons.js';
 import { renderChart } from './charts.js';
 import { DaylightViz, fmtDuration } from './daylight.js';
+import { setupOnboarding, share } from './onboarding.js';
 
 const CITIES = {
   oneonta: { key: 'oneonta', name: 'Oneonta', region: 'NY', short: 'Oneonta', lat: 42.4534, lng: -75.051, color: 'var(--c-one)' },
@@ -502,6 +503,11 @@ async function main() {
     $$('[data-metric]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     renderTrend(all, metric);
   }));
+
+  setupOnboarding({
+    cities: MATCHUP.map((k) => CITIES[k]),
+    onShare: () => share(`${CITIES[K1].name} vs ${CITIES[K2].name}`, toast),
+  });
 
   renderCity(cityKey, false);
   renderCompare(all, viz);

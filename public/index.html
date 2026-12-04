@@ -36,6 +36,11 @@
       <span class="city-pill" aria-hidden="true"></span>
     </div>
 
+    <button class="share-btn" type="button" data-share aria-label="Share this matchup">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg>
+      <span>Share</span>
+    </button>
+
     <nav class="nav" aria-label="Sections">
       <a href="#now" class="nav-link is-active" data-nav="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Now</span></a>
       <a href="#daylight" class="nav-link" data-nav="daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6V3M5.6 9.6 3.5 7.5M18.4 9.6l2.1-2.1"/></svg><span>Daylight</span></a>
@@ -172,8 +177,51 @@
   </main>
 
   <footer class="footer">
-    <p><span data-bind="updated">Checking data…</span> · Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device</p>
+    <p><span data-bind="updated">Checking data…</span> · Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device · <a href="#" data-open-welcome>How it works</a></p>
   </footer>
+
+  <dialog class="welcome" data-welcome aria-labelledby="wl-title-0">
+    <button class="wl-skip" type="button" data-wl-skip>Skip</button>
+    <div class="wl-art" aria-hidden="true">
+      <div class="wl-sky"></div>
+      <div class="wl-arc"></div>
+      <div class="wl-sun"></div>
+      <div class="wl-horizon"></div>
+      <div class="wl-share-orb"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg></div>
+    </div>
+    <div class="wl-slides">
+      <section class="wl-slide is-active">
+        <p class="eyebrow">Welcome to Two Skies</p>
+        <h2 id="wl-title-0" class="wl-title">Two cities, one glance</h2>
+        <p class="wl-text">Weather for the people you care about, side by side. Swipe the big card or tap the switch at the top to flip between them.</p>
+        <div class="wl-cities" data-wl-cities></div>
+      </section>
+      <section class="wl-slide">
+        <p class="eyebrow">Daylight</p>
+        <h2 class="wl-title">Watch the light shift</h2>
+        <p class="wl-text">See where the sun is right now, how long until sunset, and drag through the year to watch days stretch and shrink in both places.</p>
+      </section>
+      <section class="wl-slide">
+        <p class="eyebrow">Share</p>
+        <h2 class="wl-title">Share your matchup</h2>
+        <p class="wl-text">Send the link to family. Everyone who opens it sees the same two cities and the same score, on any device.</p>
+      </section>
+    </div>
+    <div class="wl-foot">
+      <button class="wl-back" type="button" data-wl-back hidden aria-label="Previous">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="wl-dots" role="group" aria-label="Steps">
+        <button class="wl-dot is-active" type="button" aria-label="Step 1"></button>
+        <button class="wl-dot" type="button" aria-label="Step 2"></button>
+        <button class="wl-dot" type="button" aria-label="Step 3"></button>
+      </div>
+      <div class="wl-actions">
+        <button class="wl-share" type="button" data-wl-share hidden>Share now</button>
+        <button class="wl-next" type="button" data-wl-next autofocus>Next</button>
+      </div>
+    </div>
+  </dialog>
 
   <div class="toast" role="status" aria-live="polite" data-bind="toast" hidden></div>
 
