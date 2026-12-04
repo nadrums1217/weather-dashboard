@@ -144,6 +144,8 @@ section#scoreboard[hidden] { display: none; }
 .sb-day-table td:first-child.win { box-shadow: inset 3px 0 0 var(--sb-a); }
 .sb-day-table td:last-child.win { box-shadow: inset -3px 0 0 var(--sb-b); }
 
+.sb-more { display: flex; margin: 12px auto 0; }
+
 /* History */
 .sb-hist { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .sb-hist li { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: 14px; line-height: 20px; }

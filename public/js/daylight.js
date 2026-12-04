@@ -102,6 +102,7 @@ export class DaylightViz {
     this.range.max = this.rows.length - 1;
     if (this.selected == null) this.selected = this.todayIndex;
     this.range.value = this.selected;
+    this.syncRange();
     this.samples = null;
     this.drawAll();
   }
@@ -112,9 +113,14 @@ export class DaylightViz {
     this.updateReadout();
   }
 
+  syncRange() {
+    this.range.style.setProperty('--p', `${(this.selected / Math.max(1, this.rows.length - 1)) * 100}%`);
+  }
+
   select(i) {
     this.selected = Math.max(0, Math.min(this.rows.length - 1, i));
     this.range.value = this.selected;
+    this.syncRange();
     this.moveCursor();
     this.drawArc(false);
     this.updateReadout();

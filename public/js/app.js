@@ -89,6 +89,7 @@ async function loadCity(key) {
     // Archive data lags a few days; a year of daily means is enough for the monthly chart.
     fetchJSON(`${ARCHIVE}?${loc}&daily=temperature_2m_mean&${UNITS}&start_date=${isoDay(Date.now() - 371 * 864e5)}&end_date=${isoDay(Date.now() - 6 * 864e5)}`, 720).catch(() => null),
   ]);
+  if (!f.json?.hourly?.time?.length) throw new Error(`No hourly forecast for ${city.fullName}`);
   const tz = f.json.timezone || 'UTC';
   city.tz = tz;
   const rows = hourlyRows(f.json);
@@ -161,7 +162,7 @@ function applySky(data) {
   document.body.dataset.sky = sky;
   document.body.dataset.wx = wx;
   const meta = $('meta[name="theme-color"]');
-  meta.content = { night: '#0b1026', twilight: '#2a2156', golden: '#5a3a63', day: '#2f6fb3' }[sky];
+  meta.content = '#111318';
 }
 
 // ---------------------------------------------------------------- render: hero

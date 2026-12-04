@@ -298,7 +298,7 @@
             ]),
             el('div', { class: 'sb-actions' }, [
                 typeof (window.TwoSkies || {}).changeCities === 'function'
-                    ? el('button', { type: 'button', class: 'sb-btn', text: 'Change cities', onclick: () => window.TwoSkies.changeCities() })
+                    ? el('button', { type: 'button', class: 'sb-btn', text: 'Change places', onclick: () => window.TwoSkies.changeCities() })
                     : null,
 
             ]),
@@ -382,6 +382,22 @@
         ]);
     }
 
+    const DAYS_SHOWN = 7;
+    function renderDayList(days) {
+        const recent = days.slice(-30).reverse();
+        const list = el('div', { class: 'sb-days', id: 'sb-days' }, recent.slice(0, DAYS_SHOWN).map(renderDay));
+        if (recent.length <= DAYS_SHOWN) return list;
+        let shown = DAYS_SHOWN;
+        const more = el('button', { type: 'button', class: 'sb-btn sb-more', 'aria-controls': 'sb-days', text: 'Show more',
+            onclick: () => {
+                const next = recent.slice(shown, shown + DAYS_SHOWN);
+                next.forEach(d => list.appendChild(renderDay(d)));
+                shown += next.length;
+                if (shown >= recent.length) more.remove();
+            } });
+        return el('div', {}, [list, more]);
+    }
+
     function renderRecent(days) {
         const m = state.matchup;
         return el('section', { class: 'sb-card' }, [
@@ -393,7 +409,7 @@
                 el('span', {}, [el('span', { class: 'sb-dot sb-dot-b' }), ` ${shortName(m.b)}`]),
                 el('span', {}, [el('span', { class: 'sb-dot sb-dot-tie' }), ' Tie']),
             ]),
-            el('div', { class: 'sb-days' }, days.slice(-14).reverse().map(renderDay)),
+            renderDayList(days),
         ]);
     }
 
