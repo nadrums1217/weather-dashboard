@@ -82,8 +82,12 @@ export function setupOnboarding({ cities, onShare }) {
   document.querySelectorAll('[data-open-welcome]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
 
   const open = () => { go(0); dlg.showModal(); next.focus({ preventScroll: true, focusVisible: false }); };
-  const forced = new URLSearchParams(location.search).has('welcome');
-  if (forced || !store.get(KEY_WELCOME)) setTimeout(open, 350);
+  const params = new URLSearchParams(location.search);
+  const forced = params.has('welcome');
+  // Someone arriving from a shared matchup link came to see that scoreboard:
+  // don't cover it with the welcome. They can still open it from the footer.
+  const fromShareLink = params.has('a') && params.has('b');
+  if (forced || (!fromShareLink && !store.get(KEY_WELCOME))) setTimeout(open, 350);
   else setTimeout(() => coach(shareBtn, KEY_COACH_SHARE, 'Share this matchup', 'Send the link to family so you both see the same cities and score.'), 1500);
 }
 
