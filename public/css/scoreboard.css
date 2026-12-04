@@ -1,8 +1,8 @@
 /* City matchup scoreboard. Mobile first; uses the theme variables from styles.css. */
 
 #scoreboard-root, section#scoreboard {
-    --sb-a: var(--accent-blue, #00d4ff);
-    --sb-b: var(--accent-orange, #f97316);
+    --sb-a: var(--c-one, #7dd3fc);
+    --sb-b: var(--c-two, #f9a8d4);
     --sb-tie: rgba(160, 174, 192, 0.55);
     display: grid;
     gap: 16px;
@@ -107,15 +107,8 @@
 .sb-matchup-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 10px; font-weight: 700; font-size: 1.05rem; text-align: center; }
 .sb-vs-word { color: var(--text-secondary, #a0aec0); font-weight: 400; font-size: 0.85rem; }
 .sb-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.sb-btn {
-    min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer;
-    background: rgba(255, 255, 255, 0.08); color: var(--text-primary, #fff); border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
-    transition: transform 0.15s, background 0.2s;
-}
-.sb-btn:active { transform: scale(0.97); }
+.sb-btn { min-height: 44px; } /* look comes from the page's .ghost-btn */
 .sb-btn:focus-visible { outline: 2px solid var(--sb-a); outline-offset: 2px; }
-.sb-btn-primary { background: linear-gradient(135deg, var(--sb-a), var(--accent-purple, #7c3aed)); border-color: transparent; color: #fff; }
-.sb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Loading skeleton */
 .sb-loading { display: grid; gap: 12px; }
