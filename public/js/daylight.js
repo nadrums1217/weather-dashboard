@@ -74,6 +74,7 @@ export class DaylightViz {
     this.playBtn = root.querySelector('[data-play]');
     this.todayBtn = root.querySelector('[data-today]');
     this.readout = root.querySelector('[data-readout]');
+    this.insightsHost = root.querySelector('[data-insights]');
     this.stats = root.querySelector('[data-sun-stats]');
     this.samples = null;
     this.years = new Map();
@@ -152,101 +153,94 @@ export class DaylightViz {
     this.playBtn.querySelector('span').textContent = 'Play the year';
   }
 
-  // ---------- Sun path (altitude through the selected day) ----------
+  // ---------- Sun dial: one arc from sunrise to sunset, the sun riding along it ----------
   drawArc(rebuild) {
     const host = this.arcHost;
-    const W = Math.max(300, host.clientWidth);
-    const H = Math.round(Math.min(260, Math.max(180, W * 0.46)));
-    const pad = { l: 8, r: 8, t: 18, b: 26 };
-    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    const x = (i) => pad.l + (i / (SAMPLES - 1)) * iw;
-    const y = (alt) => pad.t + ((ALT_MAX - alt) / (ALT_MAX - ALT_MIN)) * ih;
+    const W = Math.max(280, host.clientWidth);
+    const H = Math.round(Math.min(200, Math.max(160, W * 0.46)));
+    const padX = 16, hy = H - 4, cx = W / 2, rx = (W - 2 * padX) / 2, maxRy = H - 30;
     const row = this.rows[this.selected];
-    const target = altitudeSamples(this.city, row);
 
     if (rebuild || !this.arcSvg || this.arcW !== W) {
       this.arcW = W;
       host.innerHTML = '';
-      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'arc-svg', role: 'img' }, host);
+      host.style.setProperty('--dial-pad', `${padX}px`);
+      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'dial-svg', role: 'img' }, host);
       this.arcSvg = svg;
       const defs = el('defs', {}, svg);
-      const sky = el('linearGradient', { id: 'arcSky', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-      [['0%', 'var(--day-hi)', 0.55], ['100%', 'var(--day-lo)', 0.12]].forEach(([o, c, op]) =>
-        el('stop', { offset: o, style: `stop-color:${c};stop-opacity:${op}` }, sky));
-      const stroke = el('linearGradient', { id: 'arcStroke', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+      const stroke = el('linearGradient', { id: 'dialStroke', x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
       [['0%', 'var(--sunrise)'], ['50%', 'var(--sun)'], ['100%', 'var(--sunrise)']]
         .forEach(([o, c]) => el('stop', { offset: o, style: `stop-color:${c}` }, stroke));
-      const clipAbove = el('clipPath', { id: 'clipAbove' }, defs);
-      el('rect', { x: 0, y: 0, width: W, height: y(0) }, clipAbove);
-      const clipBelow = el('clipPath', { id: 'clipBelow' }, defs);
-      el('rect', { x: 0, y: y(0), width: W, height: H }, clipBelow);
-      const glow = el('filter', { id: 'sunGlow', x: '-100%', y: '-100%', width: '300%', height: '300%' }, defs);
+      const fill = el('linearGradient', { id: 'dialFill', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+      [['0%', 'var(--sun)', 0.14], ['100%', 'var(--sun)', 0.02]]
+        .forEach(([o, c, op]) => el('stop', { offset: o, style: `stop-color:${c};stop-opacity:${op}` }, fill));
+      const glow = el('filter', { id: 'dialGlow', x: '-100%', y: '-100%', width: '300%', height: '300%' }, defs);
       el('feGaussianBlur', { stdDeviation: 6 }, glow);
 
-      // twilight bands below the horizon
-      const bands = [[0, -6, 'civil'], [-6, -12, 'nautical'], [-12, -18, 'astro'], [-18, ALT_MIN, 'night']];
-      bands.forEach(([a, b, cls]) => el('rect', { x: pad.l, width: iw, y: y(a), height: y(b) - y(a), class: `band band-${cls}`, rx: 0 }, svg));
-      const lbl = (txt, alt) => { const t = el('text', { x: W - pad.r - 6, y: (y(alt) + y(alt - 6)) / 2 + 4, 'text-anchor': 'end', class: 'band-label' }, svg); t.textContent = txt; };
-      if (W >= 520) { lbl('civil twilight', 0); lbl('nautical', -6); lbl('astronomical', -12); }
-
-      // hour grid
-      const g = el('g', { class: 'arc-grid' }, svg);
-      for (let h = 0; h <= 24; h += 3) {
-        const gx = pad.l + (h / 24) * iw;
-        el('line', { x1: gx, x2: gx, y1: pad.t, y2: H - pad.b }, g);
-        if (h % 6 === 0 && h < 24) {
-          const t = el('text', { x: gx, y: H - 8, 'text-anchor': h === 0 ? 'start' : 'middle' }, g);
-          t.textContent = h === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? `${h}a` : `${h - 12}p`;
-        }
-      }
-      this.fill = el('path', { class: 'arc-fill', fill: 'url(#arcSky)', 'clip-path': 'url(#clipAbove)' }, svg);
-      this.curveNight = el('path', { class: 'arc-curve-night', 'clip-path': 'url(#clipBelow)' }, svg);
-      this.curve = el('path', { class: 'arc-curve', stroke: 'url(#arcStroke)', 'clip-path': 'url(#clipAbove)' }, svg);
-      el('line', { x1: pad.l, x2: W - pad.r, y1: y(0), y2: y(0), class: 'horizon' }, svg);
-      this.riseMark = el('g', { class: 'arc-mark' }, svg);
-      el('circle', { r: 3.5 }, this.riseMark); this.riseText = el('text', { x: -8, y: -8, 'text-anchor': 'end' }, this.riseMark);
-      this.setMark = el('g', { class: 'arc-mark' }, svg);
-      el('circle', { r: 3.5 }, this.setMark); this.setText = el('text', { x: 8, y: -8, 'text-anchor': 'start' }, this.setMark);
+      el('line', { x1: 0, x2: W, y1: hy, y2: hy, class: 'dial-horizon' }, svg);
+      this.dTrack = el('path', { class: 'dial-track' }, svg);
+      this.dFill = el('path', { class: 'dial-fill', fill: 'url(#dialFill)' }, svg);
+      this.dDone = el('path', { class: 'dial-done', stroke: 'url(#dialStroke)' }, svg);
+      this.dRise = el('circle', { r: 4, cx: cx - rx, cy: hy, class: 'dial-end' }, svg);
+      this.dSet = el('circle', { r: 4, cx: cx + rx, cy: hy, class: 'dial-end' }, svg);
       this.sunG = el('g', { class: 'arc-sun' }, svg);
-      el('circle', { r: 13, class: 'arc-sun-glow', filter: 'url(#sunGlow)' }, this.sunG);
+      el('circle', { r: 13, class: 'arc-sun-glow', filter: 'url(#dialGlow)' }, this.sunG);
       el('circle', { r: 7, class: 'arc-sun-core' }, this.sunG);
-      this.geom = { x, y, pad, iw, ih, W, H };
-      this.samples = null;
+
+      this.dialCenter = document.createElement('div');
+      this.dialCenter.className = 'dial-center';
+      host.appendChild(this.dialCenter);
+      this.dialEnds = document.createElement('div');
+      this.dialEnds.className = 'dial-ends';
+      host.appendChild(this.dialEnds);
+      this.dialGeom = { W, H, hy, cx, rx, maxRy };
+      this.dialState = null;
     }
 
-    const from = this.samples || target.map(() => 0);
-    const apply = (vals) => {
-      const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(Math.max(ALT_MIN, v)).toFixed(1)}`);
-      this.curve.setAttribute('d', `M${pts.join('L')}`);
-      this.curveNight.setAttribute('d', `M${pts.join('L')}`);
-      this.fill.setAttribute('d', `M${x(0)},${y(0)}L${pts.join('L')}L${x(SAMPLES - 1)},${y(0)}Z`);
+    // Target state: arc height follows the sun's noon altitude, so winter arcs are low and summer arcs tall.
+    const isToday = this.selected === this.todayIndex;
+    const ry = maxRy * (0.55 + 0.45 * Math.max(0, Math.min(1, row.noonAlt / 75)));
+    let p = 0.5, done = 1;
+    const allDay = row.dayLength >= 864e5, noDay = row.dayLength <= 0;
+    if (isToday) {
+      const now = minutesOfDay(Date.now(), this.city.tz);
+      p = allDay ? now / 1440 : noDay ? -1 : (now - row.sunrise) / Math.max(1, row.sunset - row.sunrise);
+      done = Math.max(0, Math.min(1, p));
+    }
+    if (noDay) done = 0;
+    const target = { ry: noDay ? maxRy * 0.5 : ry, p, done };
+
+    const g = this.dialGeom;
+    const pt = (t, r) => [g.cx - g.rx * Math.cos(Math.PI * t), g.hy - r * Math.sin(Math.PI * t)];
+    const path = (a, b, r) => {
+      const n = Math.max(2, Math.ceil((b - a) * 64));
+      return Array.from({ length: n + 1 }, (_, k) => pt(a + ((b - a) * k) / n, r))
+        .map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+    };
+    const apply = (s) => {
+      this.dTrack.setAttribute('d', path(0, 1, s.ry));
+      const d = s.done > 0.001 ? path(0, s.done, s.ry) : '';
+      this.dDone.setAttribute('d', d);
+      this.dFill.setAttribute('d', `${path(0, 1, s.ry)}Z`);
+      const down = s.p < 0 || s.p > 1 || noDay;
+      const [sx, sy] = down ? pt(s.p > 1 ? 1 : 0, 0) : pt(s.p, s.ry);
+      this.sunG.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
+      this.sunG.classList.toggle('is-down', down);
     };
     cancelAnimationFrame(this.arcAnim);
-    if (reduceMotion() || (this.playing && this.samples)) { apply(target); }
+    const from = this.dialState || { ry: 0, p: 0, done: 0 };
+    if (reduceMotion() || (this.playing && this.dialState)) apply(target);
     else {
-      const t0 = performance.now(), dur = this.samples ? 420 : 1100;
+      const t0 = performance.now(), dur = this.dialState ? 420 : 1100;
       const step = (t) => {
         const k = ease(Math.min(1, (t - t0) / dur));
-        apply(target.map((v, i) => from[i] + (v - from[i]) * k));
+        apply({ ry: from.ry + (target.ry - from.ry) * k, p: from.p + (target.p - from.p) * k, done: from.done + (target.done - from.done) * k });
         if (k < 1) this.arcAnim = requestAnimationFrame(step);
       };
       this.arcAnim = requestAnimationFrame(step);
     }
-    this.samples = target;
+    this.dialState = target;
 
-    // sunrise/sunset markers + sun
-    const minX = (m) => pad.l + (m / 1440) * iw;
-    this.riseMark.setAttribute('transform', `translate(${minX(row.sunrise)},${y(0)})`);
-    this.setMark.setAttribute('transform', `translate(${minX(row.sunset)},${y(0)})`);
-    this.riseText.textContent = minutesToClock(row.sunrise);
-    this.setText.textContent = minutesToClock(row.sunset);
-
-    const isToday = this.selected === this.todayIndex;
-    const nowMin = isToday ? minutesOfDay(Date.now(), this.city.tz) : (row.sunrise + row.sunset) / 2;
-    const nowAlt = isToday ? sunAltitude(Date.now(), this.city.lat, this.city.lng) : row.noonAlt;
-    this.sunG.setAttribute('transform', `translate(${minX(nowMin)},${y(Math.max(ALT_MIN + 2, nowAlt))})`);
-    this.sunG.classList.toggle('is-down', nowAlt < -0.833);
-    this.sunG.classList.toggle('is-noon', !isToday);
     this.arcSvg.setAttribute('aria-label',
       `Sun path for ${row.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}: rises ${minutesToClock(row.sunrise)}, sets ${minutesToClock(row.sunset)}, peaks at ${Math.round(row.noonAlt)} degrees.`);
   }
@@ -354,18 +348,30 @@ export class DaylightViz {
     const delta = r.dayLength - prev.dayLength;
     const vsToday = r.dayLength - today.dayLength;
     const dateLabel = r.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-    const other = this.otherRows ? this.otherRows[this.selected] : null;
 
     this.root.querySelector('[data-sel-date]').textContent = isToday ? `Today, ${dateLabel.split(', ')[1]}` : dateLabel;
     this.todayBtn.hidden = isToday;
-    this.readout.innerHTML = `
-      <div class="ro-item"><span class="ro-label">Sunrise</span><span class="ro-val">${minutesToClock(r.sunrise)}</span></div>
-      <div class="ro-item"><span class="ro-label">Sunset</span><span class="ro-val">${minutesToClock(r.sunset)}</span></div>
-      <div class="ro-item ro-wide"><span class="ro-label">Daylight</span><span class="ro-val">${fmtDuration(r.dayLength)}</span>
-        <span class="ro-delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${fmtDuration(Math.abs(delta), { seconds: true })} vs day before</span></div>
-      ${isToday ? '' : `<div class="ro-item ro-wide"><span class="ro-label">Compared with today</span><span class="ro-val ${vsToday >= 0 ? 'up' : 'down'}">${vsToday >= 0 ? '+' : ''}${fmtDuration(vsToday)}</span></div>`}
-      ${other ? `<div class="ro-item ro-wide ro-other"><span class="ro-label">${this.other.short}</span><span class="ro-val">${fmtDuration(other.dayLength)}</span>
-        <span class="ro-delta">${other.dayLength >= r.dayLength ? '+' : '−'}${fmtDuration(Math.abs(other.dayLength - r.dayLength))} ${other.dayLength >= r.dayLength ? 'more' : 'less'}</span></div>` : ''}`;
+    const polar = r.dayLength >= 864e5 ? 'Sun up all day' : r.dayLength <= 0 ? 'Sun stays down' : '';
+    if (this.dialCenter) {
+      this.dialCenter.innerHTML = `<span class="dial-dur">${fmtDuration(r.dayLength)}</span>
+        <span class="dial-sub ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${fmtDuration(Math.abs(delta), { seconds: true })} vs day before</span>`;
+      this.dialEnds.innerHTML = polar ? `<span class="dial-polar">${polar}</span>` : `
+        <span class="dial-time"><small>Sunrise</small>${minutesToClock(r.sunrise)}</span>
+        <span class="dial-time is-end"><small>Sunset</small>${minutesToClock(r.sunset)}</span>`;
+    }
+    this.readout.hidden = isToday;
+    this.readout.innerHTML = isToday ? '' : `<span class="${vsToday >= 0 ? 'up' : 'down'}">${vsToday >= 0 ? '+' : '−'}${fmtDuration(Math.abs(vsToday))}</span> daylight compared with today`;
+    this.renderInsights();
+  }
+
+  /** Plain-language comparisons between the two places for the selected day. */
+  renderInsights() {
+    const host = this.insightsHost;
+    if (!host) return;
+    const list = insights(this);
+    host.hidden = !list.length;
+    host.innerHTML = list.length ? `<h3 class="mini-title">Side by side</h3><ul class="ins-list">${list
+      .map((it) => `<li class="ins"><span class="ins-icon" aria-hidden="true">${ICONS[it.icon]}</span><p>${it.html}</p></li>`).join('')}</ul>` : '';
   }
 
   /** Live stats for the "now" strip (countdown, golden hour). */
@@ -398,4 +404,84 @@ function goldenStart(t, city) {
     if (sunAltitude(mid, city.lat, city.lng) > 6) lo = mid; else hi = mid;
   }
   return lo;
+}
+
+
+// ---------------------------------------------------------------- insights
+
+const ICONS = {
+  gap: '<svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>',
+  shift: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M8 8l-3-3 3-3M5 5h6M16 8l3-3-3-3M19 5h-6" transform="translate(0 2)"/></svg>',
+  flip: '<svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+  trend: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
+};
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dayLabel = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(' ', '\u00a0');
+const mins = (m) => fmtDuration(Math.abs(m) * 6e4);
+const MIN = 6e4;
+
+/**
+ * Build up to four sentences comparing the selected city (A) with the other one (B)
+ * on the selected day. Sunrise and sunset compare local clock times, which is what
+ * people actually feel.
+ */
+export function insights(v) {
+  if (!v.otherRows || !v.other) return [];
+  const i = v.selected, A = v.rows[i], B = v.otherRows[i];
+  if (!A || !B) return [];
+  const a = `<b class="ins-a">${esc(v.city.short || v.city.name)}</b>`;
+  const b = `<b class="ins-b">${esc(v.other.short || v.other.name)}</b>`;
+  const when = i === v.todayIndex ? 'today' : `on ${dayLabel(A.date)}`;
+  const out = [];
+  const polar = (r) => r.dayLength <= 0 || r.dayLength >= 864e5;
+
+  // 1. Who gets more daylight
+  const gap = B.dayLength - A.dayLength;
+  if (Math.abs(gap) < MIN) out.push({ icon: 'gap', html: `${a} and ${b} get the same daylight ${when}, about <strong>${fmtDuration(A.dayLength)}</strong>.` });
+  else out.push({ icon: 'gap', html: `${gap > 0 ? b : a} gets <strong>${fmtDuration(Math.abs(gap))} more daylight</strong> than ${gap > 0 ? a : b} ${when}.` });
+
+  // 2. Sunrise and sunset shift, by each place's own clock
+  if (!polar(A) && !polar(B)) {
+    const dr = Math.round(B.sunrise - A.sunrise), ds = Math.round(B.sunset - A.sunset);
+    const local = v.city.tz !== v.other.tz ? ' (local time)' : '';
+    const part = (d, verb) => (Math.abs(d) < 1 ? `${verb} at the same time` : `${verb} <strong>${mins(d)} ${d < 0 ? 'earlier' : 'later'}</strong>`);
+    if (Math.abs(dr) >= 1 || Math.abs(ds) >= 1) {
+      out.push({ icon: 'shift', html: Math.abs(dr - ds) < 1
+        ? `The whole day is shifted: the sun rises and sets <strong>${mins(dr)} ${dr < 0 ? 'earlier' : 'later'}</strong> in ${b}${local}.`
+        : `In ${b}, the sun ${part(dr, 'rises')} and ${part(ds, 'sets')} than in ${a}${local}.` });
+    } else out.push({ icon: 'shift', html: `The sun rises and sets at the same clock time in ${a} and ${b}.` });
+  }
+
+  // 3. Where the year takes the gap: the next time the lead flips, or the biggest gap ahead
+  const n = v.rows.length;
+  const gapAt = (k) => v.otherRows[k].dayLength - v.rows[k].dayLength;
+  let flip = -1;
+  for (let k = 1; k < n; k++) {
+    const g = gapAt((i + k) % n);
+    if (Math.abs(g) >= MIN && Math.sign(g) !== Math.sign(gap) && Math.abs(gap) >= MIN) { flip = (i + k) % n; break; }
+  }
+  if (flip >= 0) {
+    // the extreme of the opposite sign, so the sentence names the peak of the other side's lead
+    let peak = flip;
+    for (let k = 0; k < n; k++) { const j = (flip + k) % n; if (Math.sign(gapAt(j)) !== Math.sign(gapAt(flip))) break; if (Math.abs(gapAt(j)) > Math.abs(gapAt(peak))) peak = j; }
+    const g = gapAt(peak);
+    out.push({ icon: 'flip', html: `The lead flips around <strong>${dayLabel(v.rows[flip].date)}</strong>. By ${dayLabel(v.rows[peak].date)}, ${g > 0 ? b : a} gets <strong>${fmtDuration(Math.abs(g))} more</strong>.` });
+  } else {
+    let peak = 0;
+    for (let k = 0; k < n; k++) if (Math.abs(gapAt(k)) > Math.abs(gapAt(peak))) peak = k;
+    const g = gapAt(peak);
+    if (Math.abs(g) >= 2 * MIN) out.push({ icon: 'flip', html: `The biggest gap of the year is on <strong>${dayLabel(v.rows[peak].date)}</strong>, when ${g > 0 ? b : a} gets <strong>${fmtDuration(Math.abs(g))} more</strong>.` });
+  }
+
+  // 4. How fast the days are changing in each place
+  const prev = (i - 1 + n) % n;
+  const dA = A.dayLength - v.rows[prev].dayLength, dB = B.dayLength - v.otherRows[prev].dayLength;
+  const rate = (d) => `${d >= 0 ? 'growing' : 'shrinking'} <strong>${fmtDuration(Math.abs(d), { seconds: true })}</strong>`;
+  if (Math.abs(dA) >= 1000 || Math.abs(dB) >= 1000) {
+    out.push({ icon: 'trend', html: Math.sign(dA) === Math.sign(dB)
+      ? `Days are ${dA >= 0 ? 'growing' : 'shrinking'} in both: <strong>${fmtDuration(Math.abs(dA), { seconds: true })}</strong> a day in ${a}, <strong>${fmtDuration(Math.abs(dB), { seconds: true })}</strong> in ${b}.`
+      : `Days are ${rate(dA)} a day in ${a} but ${rate(dB)} in ${b}.` });
+  }
+  return out;
 }

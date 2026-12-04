@@ -330,3 +330,37 @@ body[data-sky="night"] .hero::before { background: radial-gradient(120% 70% at 8
 .band-label { opacity: 0.8; }
 .ro-delta { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.016em; color: var(--md-on-surface-variant); }
 .ro-label { display: block; margin-bottom: 4px; }
+
+/* ---- Sun dial (replaces the sun path chart) ---- */
+.arc-host { position: relative; margin: 16px 0 0; }
+.dial-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dial-horizon { stroke: var(--md-outline-variant, #44474e); stroke-width: 1; }
+.dial-track { fill: none; stroke: var(--md-on-surface-variant); stroke-opacity: 0.35; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.dial-done { fill: none; stroke-width: 4; stroke-linecap: round; }
+.dial-end { fill: var(--md-on-surface); }
+.dial-svg .arc-sun { transition: none; }
+.dial-center { position: absolute; left: 0; right: 0; bottom: 68px; display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none; }
+.dial-dur { font-size: 32px; line-height: 40px; font-weight: 400; letter-spacing: 0; color: var(--md-on-surface); }
+.dial-sub { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; color: var(--md-on-surface-variant); }
+.dial-sub.up { color: var(--up); } .dial-sub.down { color: var(--down); }
+.dial-ends { display: flex; justify-content: space-between; padding: 12px 0 0; }
+.dial-time { display: grid; gap: 4px; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--md-on-surface); }
+.dial-time small { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; color: var(--md-on-surface-variant); }
+.dial-time.is-end { text-align: right; }
+.dial-polar { width: 100%; text-align: center; font-size: 14px; color: var(--md-on-surface-variant); }
+.daylight .readout { display: block; margin-top: 16px; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
+.daylight .readout[hidden] { display: none; }
+.daylight .readout .up { color: var(--up); font-weight: 500; } .daylight .readout .down { color: var(--down); font-weight: 500; }
+
+/* ---- Side by side insights ---- */
+.insights { margin-top: 24px; }
+.insights[hidden] { display: none; }
+.ins-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ins { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: center; padding: 12px 16px; border-radius: var(--md-shape-l); background: var(--md-surface-container-high); }
+.ins p { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
+.ins strong { font-weight: 500; color: var(--md-on-surface); }
+.ins b { font-weight: 500; }
+.ins-a { color: var(--c-one); } .ins-b { color: var(--c-two); }
+body[data-slot="two"] .ins-a { color: var(--c-two); } body[data-slot="two"] .ins-b { color: var(--c-one); }
+.ins-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.ins-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
