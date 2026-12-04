@@ -4,13 +4,18 @@ An interactive web-based weather dashboard comparing real-time weather data for 
 
 ## Features
 
-- **Current Weather Display**: Real-time temperature, sunrise/sunset times, precipitation, and sunshine duration for both locations.
-- **Hourly Forecast**: 24-hour forecast with temperature and precipitation data.
-- **Historical Data**: 30-day historical weather trends with charts for temperature, precipitation, and sunshine duration.
-- **Comparison Charts**: Side-by-side comparison of weather metrics for the next 7 days.
-- **Detailed Comparison Table**: Daily metrics comparison showing differences between locations.
-- **Automatic Updates**: Hourly data updates via GitHub Actions (when deployed).
-- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices.
+- **Mobile first**: bottom tab bar in thumb reach, swipe the hero card to switch cities, scales up to a two-column desktop layout.
+- **Live sky**: the page background follows the real sun position and current weather at the selected city.
+- **Now**: temperature, plain-language summary ("Rain likely around 8p."), wind, humidity, UV, 24h rain and a scrollable hourly strip.
+- **Daylight visualizer**: today's sun path with civil, nautical and astronomical twilight bands, a countdown to sunrise or sunset, and a year-long daylight ribbon you can drag through or play. The other city's sunrise and sunset are overlaid for comparison.
+- **10-day forecast** with temperature range bars.
+- **Head to head**: both cities side by side on six metrics.
+- **Trends**: last 30 days (temperature, rain, sunshine, wind, humidity) and monthly averages for the past year.
+- **No dependencies**: charts and sun math are plain JavaScript modules, no build step.
+
+See [docs/ux-audit.md](docs/ux-audit.md) for the Laws of UX audit behind the design.
+
+![Mobile](docs/screenshots/mobile-now.png)
 
 ## Weather Data
 
@@ -241,7 +246,6 @@ This project is open-source and available under the MIT License. Weather data is
 ## Credits
 
 - **Weather Data**: [Open-Meteo](https://open-meteo.com/) - Free weather API
-- **Charts**: [Chart.js](https://www.chartjs.org/) - JavaScript charting library
 - **Hosting**: [GitHub Pages](https://pages.github.com/) - Free static site hosting
 
 ## Support
