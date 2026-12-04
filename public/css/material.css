@@ -278,3 +278,89 @@ body[data-sky="night"] .hero::before { background: radial-gradient(120% 70% at 8
 .ghost-btn[hidden] { display: none; }
 .play-btn, .wl-next, .wl-share, .ghost-btn, .share-btn { white-space: nowrap; }
 .year-head { flex-wrap: wrap; }
+
+/* ---------- welcome: one 8px spacing rhythm ---------- */
+.wl-slides { padding: 24px 24px 0; }
+.wl-slide .eyebrow { margin: 0; }
+.wl-title { margin-top: 8px; }
+.wl-text { margin-top: 8px; }
+.wl-fields { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 24px; }
+.cf-label { margin: 0 0 8px 16px; gap: 8px; }
+/* "vs" sits on a divider with exactly 16px above and below it */
+.wl-fields .wl-vs {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  justify-self: stretch; height: 20px; padding: 0; line-height: 20px;
+  font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--md-on-surface-variant);
+}
+.wl-fields .wl-vs::before, .wl-fields .wl-vs::after { content: ''; height: 1px; background: var(--md-outline-variant); }
+.cf-status { margin: 8px 0 0 16px; }
+.cf-list { margin-top: 8px; }
+.wl-hint { margin-top: 16px; min-height: 40px; }
+.wl-foot { padding: 16px 24px 24px; grid-template-columns: 40px 1fr auto; gap: 16px; }
+@media (min-width: 960px) {
+  .wl-fields { grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; }
+  .wl-fields .wl-vs { display: block; height: 56px; line-height: 56px; padding: 0; }
+  .wl-fields .wl-vs::before, .wl-fields .wl-vs::after { display: none; }
+}
+.wl-fields { margin-top: 16px; }
+/* dots centered on the sheet, back on the left, actions on the right */
+.wl-foot { grid-template-columns: 1fr auto 1fr; }
+.wl-back { justify-self: start; }
+.wl-actions { justify-self: end; }
+/* footer: dots centered on their own row, back on the left, actions on the right */
+.wl-foot { grid-template-columns: auto 1fr; grid-template-areas: "dots dots" "back actions"; row-gap: 16px; padding: 24px 24px 24px; }
+.wl-dots { grid-area: dots; justify-self: center; }
+.wl-back { grid-area: back; }
+.wl-actions { grid-area: actions; justify-self: end; }
+/* each step takes its own height, so there is no dead space under shorter steps */
+.wl-slide { display: none; }
+.wl-slide.is-active { display: block; animation: slideIn 0.4s var(--md-emphasized-decel) both; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } }
+.welcome:focus { outline: none; }
+/* dots: fixed 8px visual gap regardless of which one is active */
+.wl-dots { gap: 0; }
+.wl-dot { width: auto; height: 24px; padding: 0 4px; }
+
+/* ---- One type scale for every chart label (M3 label-medium) ---- */
+.arc-grid text, .ribbon-axis text, .chart-grid text, .band-label, .arc-mark text {
+  font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0.04em;
+  fill: var(--md-on-surface-variant); stroke: none;
+}
+.arc-mark text { fill: var(--md-on-surface); }
+.band-label { opacity: 0.8; }
+.ro-delta { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.016em; color: var(--md-on-surface-variant); }
+.ro-label { display: block; margin-bottom: 4px; }
+
+/* ---- Sun dial (replaces the sun path chart) ---- */
+.arc-host { position: relative; margin: 16px 0 0; }
+.dial-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dial-horizon { stroke: var(--md-outline-variant, #44474e); stroke-width: 1; }
+.dial-track { fill: none; stroke: var(--md-on-surface-variant); stroke-opacity: 0.35; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.dial-done { fill: none; stroke-width: 4; stroke-linecap: round; }
+.dial-end { fill: var(--md-on-surface); }
+.dial-svg .arc-sun { transition: none; }
+.dial-center { position: absolute; left: 0; right: 0; bottom: 68px; display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none; }
+.dial-dur { font-size: 32px; line-height: 40px; font-weight: 400; letter-spacing: 0; color: var(--md-on-surface); }
+.dial-sub { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; color: var(--md-on-surface-variant); }
+.dial-sub.up { color: var(--up); } .dial-sub.down { color: var(--down); }
+.dial-ends { display: flex; justify-content: space-between; padding: 12px 0 0; }
+.dial-time { display: grid; gap: 4px; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--md-on-surface); }
+.dial-time small { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; color: var(--md-on-surface-variant); }
+.dial-time.is-end { text-align: right; }
+.dial-polar { width: 100%; text-align: center; font-size: 14px; color: var(--md-on-surface-variant); }
+.daylight .readout { display: block; margin-top: 16px; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
+.daylight .readout[hidden] { display: none; }
+.daylight .readout .up { color: var(--up); font-weight: 500; } .daylight .readout .down { color: var(--down); font-weight: 500; }
+
+/* ---- Side by side insights ---- */
+.insights { margin-top: 24px; }
+.insights[hidden] { display: none; }
+.ins-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ins { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: center; padding: 12px 16px; border-radius: var(--md-shape-l); background: var(--md-surface-container-high); }
+.ins p { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
+.ins strong { font-weight: 500; color: var(--md-on-surface); }
+.ins b { font-weight: 500; }
+.ins-a { color: var(--c-one); } .ins-b { color: var(--c-two); }
+body[data-slot="two"] .ins-a { color: var(--c-two); } body[data-slot="two"] .ins-b { color: var(--c-one); }
+.ins-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.ins-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

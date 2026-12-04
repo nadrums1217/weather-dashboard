@@ -104,6 +104,7 @@
           </div>
           <div class="arc-host" data-sun-arc></div>
           <div class="readout" data-readout aria-live="polite"></div>
+          <div class="insights" data-insights aria-live="polite"></div>
         </div>
 
         <div class="daylight-year">
@@ -185,7 +186,7 @@
     <p><span data-bind="updated">Checking data…</span> · Weather and places by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device · <a href="#" data-open-welcome>How it works</a></p>
   </footer>
 
-  <dialog class="welcome" data-welcome aria-labelledby="wl-title-0">
+  <dialog class="welcome" data-welcome aria-labelledby="wl-title-0" tabindex="-1">
     <button class="wl-skip" type="button" data-wl-skip>Skip</button>
     <div class="wl-art" aria-hidden="true">
       <div class="wl-sky"></div>
@@ -228,7 +229,7 @@
       </div>
       <div class="wl-actions">
         <button class="wl-share" type="button" data-wl-share hidden>Share now</button>
-        <button class="wl-next" type="button" data-wl-next autofocus>Next</button>
+        <button class="wl-next" type="button" data-wl-next>Next</button>
       </div>
     </div>
   </dialog>
