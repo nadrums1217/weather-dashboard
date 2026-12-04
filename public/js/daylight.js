@@ -195,7 +195,7 @@ export class DaylightViz {
         const gx = pad.l + (h / 24) * iw;
         el('line', { x1: gx, x2: gx, y1: pad.t, y2: H - pad.b }, g);
         if (h % 6 === 0 && h < 24) {
-          const t = el('text', { x: gx + 4, y: H - 8 }, g);
+          const t = el('text', { x: gx, y: H - 8, 'text-anchor': h === 0 ? 'start' : 'middle' }, g);
           t.textContent = h === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? `${h}a` : `${h - 12}p`;
         }
       }
@@ -204,9 +204,9 @@ export class DaylightViz {
       this.curve = el('path', { class: 'arc-curve', stroke: 'url(#arcStroke)', 'clip-path': 'url(#clipAbove)' }, svg);
       el('line', { x1: pad.l, x2: W - pad.r, y1: y(0), y2: y(0), class: 'horizon' }, svg);
       this.riseMark = el('g', { class: 'arc-mark' }, svg);
-      el('circle', { r: 3.5 }, this.riseMark); this.riseText = el('text', { y: -10, 'text-anchor': 'middle' }, this.riseMark);
+      el('circle', { r: 3.5 }, this.riseMark); this.riseText = el('text', { x: -8, y: -8, 'text-anchor': 'end' }, this.riseMark);
       this.setMark = el('g', { class: 'arc-mark' }, svg);
-      el('circle', { r: 3.5 }, this.setMark); this.setText = el('text', { y: -10, 'text-anchor': 'middle' }, this.setMark);
+      el('circle', { r: 3.5 }, this.setMark); this.setText = el('text', { x: 8, y: -8, 'text-anchor': 'start' }, this.setMark);
       this.sunG = el('g', { class: 'arc-sun' }, svg);
       el('circle', { r: 13, class: 'arc-sun-glow', filter: 'url(#sunGlow)' }, this.sunG);
       el('circle', { r: 7, class: 'arc-sun-core' }, this.sunG);

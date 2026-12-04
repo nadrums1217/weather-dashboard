@@ -61,7 +61,7 @@ export function setupOnboarding(opts) {
   });
   fields.b = cityField(dlg.querySelector('[data-field-b]'), {
     label: 'Second place', slot: 'two',
-    onChange: (c) => { draft.b = c; updateNext(); if (c && ready()) next.focus({ preventScroll: true }); },
+    onChange: (c) => { draft.b = c; updateNext(); },
   });
 
   const lastIndex = () => (mode === 'edit' ? 0 : slides.length - 1);
@@ -129,7 +129,8 @@ export function setupOnboarding(opts) {
     dlg.querySelector('[data-wl-title0]').textContent = m === 'edit' ? 'Pick two places' : 'Two places, one glance';
     go(0);
     if (!dlg.open) dlg.showModal();
-    if (!draft.a) fields.a.focus(); else next.focus({ preventScroll: true, focusVisible: false });
+    // Focus the sheet itself (not a button) so no focus ring shows on touch devices.
+    if (!draft.a && matchMedia('(pointer: fine)').matches) fields.a.focus(); else dlg.focus({ preventScroll: true });
   };
 
   shareBtn.addEventListener('click', () => { store.set(KEY_COACH_SHARE, '1'); shareBtn.classList.remove('is-coached'); dismissCoach(); opts.onShare(); });
