@@ -298,7 +298,7 @@
             ]),
             el('div', { class: 'sb-actions' }, [
                 typeof (window.TwoSkies || {}).changeCities === 'function'
-                    ? el('button', { type: 'button', class: 'ghost-btn sb-btn', text: 'Change cities', onclick: () => window.TwoSkies.changeCities() })
+                    ? el('button', { type: 'button', class: 'sb-btn', text: 'Change cities', onclick: () => window.TwoSkies.changeCities() })
                     : null,
 
             ]),
@@ -482,7 +482,7 @@
         } else if (state.error) {
             parts.push(el('div', { class: 'sb-card sb-empty' }, [
                 el('p', { text: 'Couldn\'t load the weather data for this matchup.' }),
-                el('button', { type: 'button', class: 'ghost-btn sb-btn', text: 'Try again', onclick: () => load(state.matchup, true) }),
+                el('button', { type: 'button', class: 'sb-btn', text: 'Try again', onclick: () => load(state.matchup, true) }),
             ]));
         } else if (!state.result || !state.result.summary) {
             parts.push(el('p', { class: 'sb-card sb-empty', text: 'No finished days yet. The first result shows up tomorrow.' }));
