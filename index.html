@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111318">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Weather, daylight and a running score for any two places, side by side.">
+  <title>Two Skies · weather for two places</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='14' fill='%23ffc857'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/material.css">
+  <link rel="stylesheet" href="css/scoreboard.css">
+  <link rel="modulepreload" href="js/app.js">
+</head>
+<body class="is-loading" data-sky="night" data-wx="clear">
+  <div class="sky" aria-hidden="true">
+    <div class="sky-gradient"></div>
+    <div class="sky-stars"></div>
+    <div class="sky-glow"></div>
+    <div class="sky-clouds"></div>
+  </div>
+
+  <a class="skip-link" href="#main">Skip to forecast</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Two Skies</span>
+    </div>
+
+    <div class="city-switch" role="tablist" aria-label="Choose a city">
+      <button role="tab" class="city-btn" data-city="a" aria-selected="true">&nbsp;</button>
+      <button role="tab" class="city-btn" data-city="b" aria-selected="false">&nbsp;</button>
+      <span class="city-pill" aria-hidden="true"></span>
+    </div>
+
+    <button class="icon-btn" type="button" data-change-places aria-label="Change places">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    </button>
+    <button class="share-btn" type="button" data-share aria-label="Share this matchup">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg>
+      <span>Share</span>
+    </button>
+
+    <nav class="nav" aria-label="Sections">
+      <a href="#now" class="nav-link is-active" data-nav="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Now</span></a>
+      <a href="#daylight" class="nav-link" data-nav="daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6V3M5.6 9.6 3.5 7.5M18.4 9.6l2.1-2.1"/></svg><span>Daylight</span></a>
+      <a href="#week" class="nav-link" data-nav="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>10-day</span></a>
+      <a href="#compare" class="nav-link" data-nav="compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span>Compare</span></a>
+      <a href="#trends" class="nav-link" data-nav="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg><span>Trends</span></a>
+    </nav>
+  </header>
+
+  <main id="main" class="layout">
+    <!-- NOW -->
+    <section id="now" class="card hero" data-reveal aria-labelledby="hero-city">
+      <div class="hero-top">
+        <div>
+          <h1 id="hero-city" class="hero-city"><span data-bind="city">&nbsp;</span><span class="hero-region" data-bind="region"></span></h1>
+          <p class="hero-clock"><span data-bind="clock">--</span></p>
+        </div>
+        <div class="hero-icon" data-bind="icon"></div>
+      </div>
+      <div class="hero-main">
+        <div class="hero-temp"><span data-bind="temp" class="num">--</span><span class="deg">°</span></div>
+        <div class="hero-meta">
+          <p class="hero-cond" data-bind="cond">Loading…</p>
+          <p class="hero-hilo"><span>H <b data-bind="hi">--</b>°</span><span>L <b data-bind="lo">--</b>°</span><span>Feels <b data-bind="feels">--</b>°</span></p>
+        </div>
+      </div>
+      <p class="hero-summary" data-bind="summary">&nbsp;</p>
+
+      <ul class="chips" aria-label="Current conditions">
+        <li class="chip"><span class="chip-label">Wind</span><span class="chip-val"><svg class="wind-arrow" data-bind="windDir" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l5 14-5-3-5 3z"/></svg><b data-bind="wind">--</b> mph</span></li>
+        <li class="chip"><span class="chip-label">Humidity</span><span class="chip-val"><b data-bind="humidity">--</b>%</span><span class="meter"><i data-bind="humidityBar"></i></span></li>
+        <li class="chip"><span class="chip-label">UV index</span><span class="chip-val"><b data-bind="uv">--</b> <small data-bind="uvLabel"></small></span><span class="meter meter-uv"><i data-bind="uvBar"></i></span></li>
+        <li class="chip"><span class="chip-label">Rain, 24h</span><span class="chip-val"><b data-bind="precip24">--</b> in</span></li>
+      </ul>
+
+      <div class="hourly" aria-label="Next 24 hours">
+        <div class="hourly-track" data-bind="hourly"></div>
+      </div>
+    </section>
+
+    <!-- DAYLIGHT -->
+    <section id="daylight" class="card daylight" data-reveal aria-labelledby="daylight-title">
+      <header class="card-head">
+        <div>
+          <p class="eyebrow">Daylight</p>
+          <h2 id="daylight-title" class="card-title" data-bind="sunHeadline">--</h2>
+          <p class="card-sub" data-bind="sunSub"></p>
+        </div>
+      </header>
+
+      <div class="daylight-grid">
+        <div class="daylight-arc">
+          <div class="sel-row">
+            <span class="sel-date" data-sel-date>Today</span>
+            <button class="ghost-btn" type="button" data-today hidden>Back to today</button>
+          </div>
+          <div class="arc-host" data-sun-arc></div>
+          <div class="readout" data-readout aria-live="polite"></div>
+          <div class="insights" data-insights aria-live="polite"></div>
+        </div>
+
+        <div class="daylight-year">
+          <div class="year-head">
+            <h3 class="mini-title">Daylight through the year</h3>
+            <button class="play-btn" type="button" data-play aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+              <span>Play the year</span>
+            </button>
+          </div>
+          <div class="ribbon-host" data-ribbon></div>
+          <label class="sr-only" for="day-range">Day of year</label>
+          <input id="day-range" class="day-range" type="range" min="0" max="364" step="1" value="0" data-day-range>
+          <ul class="legend">
+            <li><i class="lg-day"></i>Daylight</li>
+            <li><i class="lg-civil"></i>Civil</li>
+            <li><i class="lg-nautical"></i>Nautical</li>
+            <li><i class="lg-astro"></i>Astronomical twilight</li>
+            <li><i class="lg-other"></i><span data-bind="otherCity"></span> sunrise &amp; sunset</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 DAY -->
+    <section id="week" class="card week" data-reveal aria-labelledby="week-title">
+      <header class="card-head">
+        <div>
+          <p class="eyebrow">Forecast</p>
+          <h2 id="week-title" class="card-title">Next 10 days</h2>
+        </div>
+      </header>
+      <ol class="days" data-bind="days"></ol>
+    </section>
+
+    <!-- SHARED SCOREBOARD: reserved slot for the cross-device matchup score.
+         Unhide and fill it from the scoreboard module; the layout already places it
+         at the top of the left column on desktop and before "Head to head" on phones. -->
+    <section id="scoreboard" class="card scoreboard" data-reveal hidden aria-label="Matchup scoreboard"></section>
+
+    <!-- COMPARE -->
+    <section id="compare" class="card compare" data-reveal aria-labelledby="compare-title">
+      <header class="card-head">
+        <div>
+          <p class="eyebrow">Head to head</p>
+          <h2 id="compare-title" class="card-title">Head to head</h2>
+        </div>
+        <div class="vs-legend"><span class="c-one"></span><span class="c-two"></span></div>
+      </header>
+      <ul class="vs" data-bind="vs"></ul>
+    </section>
+
+    <!-- TRENDS -->
+    <section id="trends" class="card trends" data-reveal aria-labelledby="trends-title">
+      <header class="card-head">
+        <div>
+          <p class="eyebrow">Last 30 days</p>
+          <h2 id="trends-title" class="card-title">Trends</h2>
+        </div>
+        <div class="vs-legend"><span class="c-one"></span><span class="c-two"></span></div>
+      </header>
+      <div class="segmented" role="tablist" aria-label="Metric" data-bind="metricTabs">
+        <button role="tab" aria-selected="true" data-metric="temp">Temperature</button>
+        <button role="tab" aria-selected="false" data-metric="precip">Rain</button>
+        <button role="tab" aria-selected="false" data-metric="sun">Sunshine</button>
+        <button role="tab" aria-selected="false" data-metric="wind">Wind</button>
+        <button role="tab" aria-selected="false" data-metric="humidity">Humidity</button>
+      </div>
+      <p class="chart-caption" data-bind="metricCaption"></p>
+      <div class="chart" data-bind="trendChart" aria-describedby="trend-hint"></div>
+      <p id="trend-hint" class="hint">Touch and drag the chart to read values. Arrow keys work too.</p>
+
+      <h3 class="mini-title spaced">Monthly average temperature, past year</h3>
+      <div class="chart" data-bind="monthlyChart"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><span data-bind="updated">Checking data…</span> · Weather and places by <a href="https://open-meteo.com/">Open-Meteo</a> · Sun math computed on device · <a href="#" data-open-welcome>How it works</a></p>
+  </footer>
+
+  <dialog class="welcome" data-welcome aria-labelledby="wl-title-0" tabindex="-1">
+    <button class="wl-skip" type="button" data-wl-skip>Skip</button>
+    <div class="wl-art" aria-hidden="true">
+      <div class="wl-sky"></div>
+      <div class="wl-arc"></div>
+      <div class="wl-sun"></div>
+      <div class="wl-horizon"></div>
+      <div class="wl-share-orb"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></svg></div>
+    </div>
+    <div class="wl-slides">
+      <section class="wl-slide wl-pick is-active">
+        <p class="eyebrow" data-wl-eyebrow>Welcome to Two Skies</p>
+        <h2 id="wl-title-0" class="wl-title" data-wl-title0>Two places, one glance</h2>
+        <p class="wl-text">Weather, daylight and a running score for two places you care about, side by side.</p>
+        <div class="wl-fields">
+          <div class="cf" data-field-a></div>
+          <span class="wl-vs" aria-hidden="true">vs</span>
+          <div class="cf" data-field-b></div>
+        </div>
+        <p class="wl-hint" data-wl-hint aria-live="polite"></p>
+      </section>
+      <section class="wl-slide">
+        <p class="eyebrow">Daylight</p>
+        <h2 class="wl-title">Watch the light shift</h2>
+        <p class="wl-text">See where the sun is right now, how long until sunset, and drag through the year to watch days stretch and shrink in both places. Swipe the big card or tap the switch at the top to flip between them.</p>
+      </section>
+      <section class="wl-slide">
+        <p class="eyebrow">Share</p>
+        <h2 class="wl-title">Share your matchup</h2>
+        <p class="wl-text">Send the link to family. Everyone who opens it sees the same two places and the same score, on any device.</p>
+      </section>
+    </div>
+    <div class="wl-foot">
+      <button class="wl-back" type="button" data-wl-back hidden aria-label="Previous">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="wl-dots" role="group" aria-label="Steps">
+        <button class="wl-dot is-active" type="button" aria-label="Step 1"></button>
+        <button class="wl-dot" type="button" aria-label="Step 2"></button>
+        <button class="wl-dot" type="button" aria-label="Step 3"></button>
+      </div>
+      <div class="wl-actions">
+        <button class="wl-share" type="button" data-wl-share hidden>Share now</button>
+        <button class="wl-next" type="button" data-wl-next>Next</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" role="status" aria-live="polite" data-bind="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+  <script src="js/scoreboard.js" defer></script>
+</body>
+</html>
