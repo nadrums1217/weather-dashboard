@@ -1,7 +1,7 @@
 {
   "latitude": 42.425304,
   "longitude": -75.06607,
-  "generationtime_ms": 0.19180774688720703,
+  "generationtime_ms": 0.2046823501586914,
   "utc_offset_seconds": -18000,
   "timezone": "America/New_York",
   "timezone_abbreviation": "GMT-5",
@@ -745,7 +745,7 @@
       39.5,
       44.6,
       36.3,
-      36.5
+      36.1
     ]
   }
 }
