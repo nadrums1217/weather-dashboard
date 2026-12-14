@@ -9,7 +9,7 @@ import { initialMatchup, commitMatchup, shareUrl, splitName, defaultSince } from
 // Slot keys: 'a' is the first place, 'b' the second. CITIES is filled from the matchup.
 const K1 = 'a', K2 = 'b';
 const CITIES = {};
-const SLOT_COLORS = ['#7dd3fc', '#f9a8d4'];
+const SLOT_COLORS = ['#8ab4f8', '#f28b82'];
 const otherOf = (key) => (key === K1 ? K2 : K1);
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (sel, root = document) => root.querySelector(sel);

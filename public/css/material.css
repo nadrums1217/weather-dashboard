@@ -60,7 +60,7 @@
 body { background: var(--md-surface); font-size: 14px; line-height: 20px; letter-spacing: 0.016em; font-feature-settings: 'tnum'; }
 
 /* Page background: plain surface with a faint ambient tint of the current sky at the top. */
-.sky { opacity: 0.32; -webkit-mask-image: linear-gradient(#000, transparent 70vh); mask-image: linear-gradient(#000, transparent 70vh); }
+.sky { display: none; } /* plain Material surface behind the cards, no tinted glow */
 .sky-stars, .sky-clouds { display: none; }
 
 /* ---------- type scale ---------- */
@@ -415,3 +415,11 @@ section#scoreboard .sb-day-date { min-width: 0; }
   .wl-fields { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
   .wl-fields .wl-vs { margin-top: 24px; }
 }
+
+/* Background: faint isobars (js/isobars.js) on the plain surface, drifting very slowly */
+.isobars {
+  position: fixed; left: -10vw; top: -10vh; z-index: -1; pointer-events: none;
+  animation: isobarDrift 240s ease-in-out infinite alternate;
+}
+@keyframes isobarDrift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(6vw, 4vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .isobars { animation: none; } }

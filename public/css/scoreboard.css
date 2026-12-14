@@ -1,8 +1,8 @@
 /* City matchup scoreboard. Mobile first, Material 3 tokens from styles.css (with fallbacks). */
 
 #scoreboard-root, section#scoreboard {
-    --sb-a: var(--c-one, #7dd3fc);
-    --sb-b: var(--c-two, #f9a8d4);
+    --sb-a: var(--c-one, #8ab4f8);
+    --sb-b: var(--c-two, #f28b82);
     --sb-tie: var(--md-outline-variant, #44474f);
     --sb-ease: var(--md-emphasized, cubic-bezier(0.2, 0, 0, 1));
     display: grid;
@@ -185,3 +185,10 @@ section#scoreboard[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
     .sb-card, .sb-split span, .sb-skel, .sb-toast, .sb-side, .sb-day summary::after { animation: none !important; transition: none !important; }
 }
+
+/* Category icons: 18px line icons that inherit the text color */
+.sb-icon { display: inline-flex; width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; flex: none; }
+.sb-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sb-rule-list { list-style: none; padding-left: 0; }
+.sb-rule-list li { display: flex; align-items: flex-start; gap: 0; }
+.sb-rule-list .sb-icon { margin-top: 1px; }

@@ -89,8 +89,9 @@ export function renderChart(host, opts) {
     opts.series.forEach((s, si) => {
       const gid = `g${id}-${si}`;
       const grad = el('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-      el('stop', { offset: '0%', 'stop-color': s.color, 'stop-opacity': opts.type === 'bar' ? 1 : 0.35 }, grad);
-      el('stop', { offset: '100%', 'stop-color': s.color, 'stop-opacity': opts.type === 'bar' ? 0.55 : 0 }, grad);
+      // Flat fills: solid bars, and no shaded area under lines.
+      el('stop', { offset: '0%', 'stop-color': s.color, 'stop-opacity': opts.type === 'bar' ? 1 : 0 }, grad);
+      el('stop', { offset: '100%', 'stop-color': s.color, 'stop-opacity': opts.type === 'bar' ? 1 : 0 }, grad);
 
       if (opts.type === 'bar') {
         const groups = opts.series.length;
