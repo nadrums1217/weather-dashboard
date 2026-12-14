@@ -32,8 +32,8 @@
   --band-astro: #252866;
   --band-night: #121535;
 
-  --c-one: #7dd3fc;
-  --c-two: #f9a8d4;
+  --c-one: #5ed3c3;
+  --c-two: #c3a6ff;
   --up: #86efac;
   --down: #fda4af;
 
@@ -430,8 +430,8 @@ body[data-slot="two"] .lg-other { border-top-color: var(--c-one); }
 .vs-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; height: 8px; }
 .vs-bar { border-radius: 6px; background: rgba(255, 255, 255, 0.08); position: relative; overflow: hidden; }
 .vs-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: var(--w); border-radius: inherit; animation: grow 1s var(--ease-out) both 0.3s; }
-.vs-bar-a::after { right: 0; background: linear-gradient(270deg, var(--c-one), rgba(125, 211, 252, 0.4)); transform-origin: right; }
-.vs-bar-b::after { left: 0; background: linear-gradient(90deg, var(--c-two), rgba(249, 168, 212, 0.4)); }
+.vs-bar-a::after { right: 0; background: linear-gradient(270deg, var(--c-one), color-mix(in srgb, var(--c-one) 40%, transparent)); transform-origin: right; }
+.vs-bar-b::after { left: 0; background: linear-gradient(90deg, var(--c-two), color-mix(in srgb, var(--c-two) 40%, transparent)); }
 
 /* ------------------------------------------------------------ trends + charts */
 .segmented { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1) 10px; padding: 2px var(--pad); }

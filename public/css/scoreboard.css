@@ -1,8 +1,8 @@
 /* City matchup scoreboard. Mobile first, Material 3 tokens from styles.css (with fallbacks). */
 
 #scoreboard-root, section#scoreboard {
-    --sb-a: var(--c-one, #7dd3fc);
-    --sb-b: var(--c-two, #f9a8d4);
+    --sb-a: var(--c-one, #5ed3c3);
+    --sb-b: var(--c-two, #c3a6ff);
     --sb-tie: var(--md-outline-variant, #44474f);
     --sb-ease: var(--md-emphasized, cubic-bezier(0.2, 0, 0, 1));
     display: grid;
