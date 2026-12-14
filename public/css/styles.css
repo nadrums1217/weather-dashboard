@@ -198,6 +198,7 @@ body[data-slot="two"] .city-pill { transform: translateX(100%); }
 
 /* ------------------------------------------------------------ layout + cards */
 .layout { display: grid; gap: var(--gap); padding: 6px 12px 0; max-width: 1240px; margin: 0 auto; }
+.side-stack { display: contents; }
 .card {
   position: relative; border-radius: var(--radius); padding: var(--pad);
   background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--shadow);
@@ -688,9 +689,8 @@ body[data-slot="two"] .lg-other { border-top-color: var(--c-one); }
   #week { grid-column: 8 / 13; }
   #daylight { grid-column: 1 / -1; }
   #scoreboard { grid-column: 1 / 6; }
-  #compare { grid-column: 1 / 6; align-self: start; }
+  .side-stack { grid-column: 6 / 13; align-self: start; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
   .layout { grid-auto-flow: row dense; }
-  #trends { grid-column: 6 / 13; }
   .hero-temp { font-size: 140px; }
   .hero-icon { width: 132px; height: 132px; }
   .daylight-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: start; }
