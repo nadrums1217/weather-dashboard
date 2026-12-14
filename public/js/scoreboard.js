@@ -23,10 +23,10 @@
     const PROVISIONAL_DAYS = 7;          // recent days can still be revised by the data provider
     const DEFAULT_HISTORY_DAYS = 365;    // a new matchup starts with a year of results
     const CATEGORIES = {
-        sun:     { label: 'Sunshine',   icon: '☀️', better: 'higher', tieWithin: 0.5 },
-        comfort: { label: 'Comfort',    icon: '🌡️', better: 'lower',  tieWithin: 2 },
-        dry:     { label: 'Dry skies',  icon: '🌂', better: 'lower',  tieWithin: 0.02 },
-        calm:    { label: 'Calm winds', icon: '🍃', better: 'lower',  tieWithin: 2 },
+        sun:     { label: 'Sunshine',   icon: 'sun', better: 'higher', tieWithin: 0.5 },
+        comfort: { label: 'Comfort',    icon: 'comfort', better: 'lower',  tieWithin: 2 },
+        dry:     { label: 'Dry skies',  icon: 'dry', better: 'lower',  tieWithin: 0.02 },
+        calm:    { label: 'Calm winds', icon: 'calm', better: 'lower',  tieWithin: 2 },
     };
     const PERIODS = [
         { key: 'season', label: 'Season' },
@@ -53,6 +53,21 @@
     const daysBetween = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 86400000);
     const shortName = c => c.name.split(',')[0];
     const round = (v, p) => Math.round(v * 10 ** p) / 10 ** p;
+
+    // Line icons in the app's own stroke style (replaces platform emoji).
+    const ICON_PATHS = {
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        comfort: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 17.5V11"/>',
+        dry: '<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/>',
+        calm: '<path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h6"/>',
+    };
+    function icon(name) {
+        const span = document.createElement('span');
+        span.className = 'sb-icon';
+        span.setAttribute('aria-hidden', 'true');
+        span.innerHTML = `<svg viewBox="0 0 24 24">${ICON_PATHS[name]}</svg>`;
+        return span;
+    }
 
     function el(tag, attrs = {}, children = []) {
         const node = document.createElement(tag);
@@ -356,7 +371,7 @@
             const c = day.categories[k];
             return el('tr', {}, [
                 el('td', { class: c.winner === 'a' ? 'win' : null, text: fmtVal(k, c.a) }),
-                el('th', { scope: 'row', text: `${rule.icon} ${rule.label}` }),
+                el('th', { scope: 'row' }, [icon(rule.icon), rule.label]),
                 el('td', { class: c.winner === 'b' ? 'win' : null, text: fmtVal(k, c.b) }),
             ]);
         });
@@ -422,7 +437,7 @@
                 return el('li', {}, [
                     el('div', { class: 'sb-cat-row' }, [
                         el('span', { class: 'sb-cat-num sb-a-text', text: String(t.a), 'aria-label': `${shortName(m.a)} ${t.a}` }),
-                        el('span', { class: 'sb-cat-name', text: `${rule.icon} ${rule.label}` }),
+                        el('span', { class: 'sb-cat-name' }, [icon(rule.icon), rule.label]),
                         el('span', { class: 'sb-cat-num sb-b-text', text: String(t.b), 'aria-label': `${shortName(m.b)} ${t.b}` }),
                     ]),
                     splitBar(t.a, t.b, t.tie),
@@ -452,12 +467,12 @@
         return el('details', { class: 'sb-card sb-rules' }, [
             el('summary', { text: 'How scoring works' }),
             el('p', { text: 'Every finished day, the two cities face off in four categories. Whoever wins more categories takes the day.' }),
-            el('ul', {}, Object.values({
-                sun: '☀️ Sunshine: more hours of sun wins.',
-                comfort: `🌡️ Comfort: the day's peak "feels like" temperature closest to ${IDEAL_FEELS_LIKE_F}°F wins.`,
-                dry: '🌂 Dry skies: less rain or snow wins.',
-                calm: '🍃 Calm winds: the lower peak wind wins.',
-            }).map(t => el('li', { text: t }))),
+            el('ul', { class: 'sb-rule-list' }, Object.entries({
+                sun: 'Sunshine: more hours of sun wins.',
+                comfort: `Comfort: the day's peak "feels like" temperature closest to ${IDEAL_FEELS_LIKE_F}°F wins.`,
+                dry: 'Dry skies: less rain or snow wins.',
+                calm: 'Calm winds: the lower peak wind wins.',
+            }).map(([k, t]) => el('li', {}, [icon(k), t]))),
             el('p', { text: `Close calls count as a tie in that category. Days from the last week are marked "may change" until the weather record settles.` }),
             el('p', { text: 'The score comes from public weather data, not from anyone\'s device, so everyone with the same link sees the same score.' }),
         ]);
