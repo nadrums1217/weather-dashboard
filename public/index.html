@@ -145,6 +145,9 @@
          at the top of the left column on desktop and before "Head to head" on phones. -->
     <section id="scoreboard" class="card scoreboard" data-reveal hidden aria-label="Matchup scoreboard"></section>
 
+    <!-- Beside the scoreboard on desktop: head to head, then trends, stacked so the
+         column fills the scoreboard's height instead of stretching one card. -->
+    <div class="side-stack">
     <!-- COMPARE -->
     <section id="compare" class="card compare" data-reveal aria-labelledby="compare-title">
       <header class="card-head">
@@ -177,9 +180,16 @@
       <div class="chart" data-bind="trendChart" aria-describedby="trend-hint"></div>
       <p id="trend-hint" class="hint">Touch and drag the chart to read values. Arrow keys work too.</p>
 
-      <h3 class="mini-title spaced">Monthly average temperature, past year</h3>
-      <div class="chart" data-bind="monthlyChart"></div>
+      <div class="year-block" data-bind="yearBlock">
+        <h3 class="mini-title spaced">Monthly average temperature, past year</h3>
+        <div class="chart" data-bind="monthlyChart"></div>
+        <h3 class="mini-title spaced">Monthly rain and melted snow, past year</h3>
+        <div class="chart" data-bind="monthlyRain"></div>
+        <h3 class="mini-title spaced">Monthly sunshine, past year</h3>
+        <div class="chart" data-bind="monthlySun"></div>
+      </div>
     </section>
+    </div>
   </main>
 
   <footer class="footer">

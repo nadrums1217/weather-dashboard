@@ -87,7 +87,7 @@ async function loadCity(key) {
   const [f, y] = await Promise.all([
     fetchJSON(`${API}?${loc}&hourly=${HOURLY}&daily=${DAILY}&${UNITS}&past_days=31&forecast_days=16`),
     // Archive data lags a few days; a year of daily means is enough for the monthly chart.
-    fetchJSON(`${ARCHIVE}?${loc}&daily=temperature_2m_mean&${UNITS}&start_date=${isoDay(Date.now() - 371 * 864e5)}&end_date=${isoDay(Date.now() - 6 * 864e5)}`, 720).catch(() => null),
+    fetchJSON(`${ARCHIVE}?${loc}&daily=temperature_2m_mean,precipitation_sum,sunshine_duration&${UNITS}&start_date=${isoDay(Date.now() - 371 * 864e5)}&end_date=${isoDay(Date.now() - 6 * 864e5)}`, 720).catch(() => null),
   ]);
   if (!f.json?.hourly?.time?.length) throw new Error(`No hourly forecast for ${city.fullName}`);
   const tz = f.json.timezone || 'UTC';
@@ -285,6 +285,7 @@ function renderCompare(all, viz) {
   const past = (d) => d.history.filter((x) => x.date < todayKey && x.hours >= 20).slice(-30);
   const sum = (arr, k) => arr.reduce((s, x) => s + (x[k] ?? 0), 0);
   const mean = (arr, k) => sum(arr, k) / Math.max(1, arr.length);
+  const count = (arr, test) => arr.filter(test).length;
   const dayLen = (key) => {
     const rows = viz.yearFor(CITIES[key]);
     const p = zonedParts(Date.now(), CITIES[key].tz);
@@ -299,6 +300,11 @@ function renderCompare(all, viz) {
     { label: 'Rain, next 7 days', a: sum(next7(a), 'precipApi'), b: sum(next7(b), 'precipApi'), f: (v) => `${v.toFixed(2)}″` },
     { label: 'Sunshine, last 30 days', a: sum(past(a), 'sunHours'), b: sum(past(b), 'sunHours'), f: (v) => `${Math.round(v)} h` },
     { label: 'Avg temp, last 30 days', a: mean(past(a), 'mean'), b: mean(past(b), 'mean'), f: (v) => `${Math.round(v)}°` },
+    { label: 'Rainy days, last 30 days', a: count(past(a), (d) => d.precip >= 0.01), b: count(past(b), (d) => d.precip >= 0.01), f: (v) => `${v}` },
+    { label: 'Rain, last 30 days', a: sum(past(a), 'precip'), b: sum(past(b), 'precip'), f: (v) => `${v.toFixed(2)}″` },
+    { label: 'Avg wind, last 30 days', a: mean(past(a), 'wind'), b: mean(past(b), 'wind'), f: (v) => `${Math.round(v)} mph` },
+    { label: 'Avg humidity, last 30 days', a: mean(past(a), 'humidity'), b: mean(past(b), 'humidity'), f: (v) => `${Math.round(v)}%` },
+    { label: 'Peak UV today', a: tA?.uv, b: tB?.uv, f: (v) => `${Math.round(v)}` },
   ];
 
   bind('vs').innerHTML = metrics.map((m, i) => {
@@ -345,30 +351,44 @@ function renderTrend(all, metric) {
 
 function renderMonthly(all) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Group a year of archive days by month: { 'YYYY-MM': { temp: [], rain: [], sun: [] } }
   const agg = (yearly) => {
     const map = new Map();
     yearly.time.forEach((t, i) => {
-      const v = yearly.temperature_2m_mean[i];
-      if (!Number.isFinite(v)) return;
       const k = t.slice(0, 7);
-      if (!map.has(k)) map.set(k, []);
-      map.get(k).push(v);
+      if (!map.has(k)) map.set(k, { temp: [], rain: [], sun: [] });
+      const m = map.get(k);
+      const temp = yearly.temperature_2m_mean?.[i], rain = yearly.precipitation_sum?.[i], sun = yearly.sunshine_duration?.[i];
+      if (Number.isFinite(temp)) m.temp.push(temp);
+      if (Number.isFinite(rain)) m.rain.push(rain);
+      if (Number.isFinite(sun)) m.sun.push(sun / 3600);
     });
     return map;
   };
-  if (!all[K1].yearly || !all[K2].yearly) { bind('monthlyChart').closest('section').querySelector('.spaced').hidden = true; return; }
+  const block = bind('yearBlock');
+  if (!all[K1].yearly || !all[K2].yearly) { block.hidden = true; return; }
+  block.hidden = false;
   const A = agg(all[K1].yearly), B = agg(all[K2].yearly);
-  const keys = [...A.keys()].filter((k) => B.has(k) && A.get(k).length >= 10).sort().slice(-12);
-  const avg = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
+  const keys = [...A.keys()].filter((k) => B.has(k) && A.get(k).temp.length >= 10 && B.get(k).temp.length >= 10).sort().slice(-12);
+  const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : NaN);
+  const total = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) : NaN);
+  const labels = keys.map((k) => `${months[+k.slice(5) - 1]} ${k.slice(0, 4)}`);
+  const shortLabels = keys.map((k) => months[+k.slice(5) - 1]);
+  const series = (field, fn) => [
+    { name: CITIES[K1].name, color: SLOT_COLORS[0], values: keys.map((k) => fn(A.get(k)[field])) },
+    { name: CITIES[K2].name, color: SLOT_COLORS[1], values: keys.map((k) => fn(B.get(k)[field])) },
+  ];
   renderChart(bind('monthlyChart'), {
-    type: 'line', height: 190,
-    labels: keys.map((k) => `${months[+k.slice(5) - 1]} ${k.slice(0, 4)}`),
-    shortLabels: keys.map((k) => months[+k.slice(5) - 1]),
-    series: [
-      { name: CITIES[K1].name, color: SLOT_COLORS[0], values: keys.map((k) => avg(A.get(k))) },
-      { name: CITIES[K2].name, color: SLOT_COLORS[1], values: keys.map((k) => avg(B.get(k))) },
-    ],
+    type: 'line', height: 190, labels, shortLabels, series: series('temp', avg),
     format: (v) => `${Math.round(v)}°`, axisFormat: (v) => `${Math.round(v)}°`,
+  });
+  renderChart(bind('monthlyRain'), {
+    type: 'bar', height: 170, labels, shortLabels, series: series('rain', total),
+    format: (v) => `${v.toFixed(2)}″`, axisFormat: (v) => `${+v.toFixed(1)}″`,
+  });
+  renderChart(bind('monthlySun'), {
+    type: 'bar', height: 170, labels, shortLabels, series: series('sun', total),
+    format: (v) => `${Math.round(v)} h`, axisFormat: (v) => `${Math.round(v)}h`,
   });
 }
 
